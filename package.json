@@ -1,0 +1,11 @@
+{
+  "name": "qr-pfand",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel -r run dev",
+    "build": "pnpm --parallel -r run build"
+  }
+}

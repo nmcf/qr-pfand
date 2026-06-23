@@ -1,0 +1,80 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { buildApp } from '../app';
+import { prisma } from '../lib/prisma';
+import { AuthService } from '../modules/auth/auth.service';
+import supertest from 'supertest';
+
+const app = buildApp();
+let adminToken = '';
+
+beforeAll(async () => {
+  await app.ready();
+  
+  await prisma.user.deleteMany({ where: { email: { contains: 'test' } } });
+
+  const hash = await AuthService.hashPassword('password123');
+  await prisma.user.create({
+    data: {
+      email: 'admin_test@qrpfand.app',
+      name: 'Test Admin',
+      role: 'ADMIN',
+      passwordHash: hash,
+    }
+  });
+});
+
+afterAll(async () => {
+  await prisma.user.deleteMany({ where: { email: { contains: 'test' } } });
+  await app.close();
+});
+
+describe('Auth Module', () => {
+  it('should login an existing user and return a JWT', async () => {
+    const response = await supertest(app.server)
+      .post('/auth/login')
+      .send({ email: 'admin_test@qrpfand.app', password: 'password123' });
+    
+    expect(response.status).toBe(200);
+    expect(response.body.token).toBeDefined();
+    adminToken = response.body.token;
+  });
+
+  it('should reject login with wrong password', async () => {
+    const response = await supertest(app.server)
+      .post('/auth/login')
+      .send({ email: 'admin_test@qrpfand.app', password: 'wrongpassword' });
+    
+    expect(response.status).toBe(401);
+  });
+
+  it('should allow fetching /auth/me with valid token', async () => {
+    const response = await supertest(app.server)
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${adminToken}`);
+    
+    expect(response.status).toBe(200);
+    expect(response.body.email).toBe('admin_test@qrpfand.app');
+  });
+
+  it('should reject /auth/me without a token', async () => {
+    const response = await supertest(app.server)
+      .get('/auth/me');
+    
+    expect(response.status).toBe(401);
+  });
+
+  it('should allow ADMIN to create a new user', async () => {
+    const response = await supertest(app.server)
+      .post('/auth/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        email: 'operator_test@qrpfand.app',
+        password: 'password123',
+        name: 'Test Operator',
+        role: 'OPERATOR'
+      });
+    
+    expect(response.status).toBe(200);
+    expect(response.body.email).toBe('operator_test@qrpfand.app');
+  });
+});

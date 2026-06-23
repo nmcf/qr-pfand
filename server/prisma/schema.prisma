@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+  VENDOR
+}
+
+enum EventStatus {
+  DRAFT
+  ACTIVE
+  ENDED
+}
+
+enum WristbandStatus {
+  ACTIVE
+  REFUND_REQUESTED
+  REFUND_PAID
+}
+
+enum TransactionType {
+  PFAND_CREDIT
+  CASH_DEBIT
+  PFAND_DEBIT
+  TOPUP
+  REFUND_PAYOUT
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  role         Role
+  passwordHash String
+  eventId      String?  @db.Uuid
+}
+
+model Event {
+  id                String      @id @default(uuid()) @db.Uuid
+  name              String
+  status            EventStatus @default(DRAFT)
+  pfandValuePerItem Decimal
+  minTopupAmount    Decimal
+  wristbands        Wristband[]
+}
+
+model Wristband {
+  uuid         String          @id @default(uuid()) @db.Uuid
+  eventId      String          @db.Uuid
+  event        Event           @relation(fields: [eventId], references: [id])
+  pfandBalance Decimal         @default(0.00)
+  cashBalance  Decimal         @default(0.00)
+  status       WristbandStatus @default(ACTIVE)
+  email        String?
+  refundName   String?
+  refundIban   String?
+  refundBic    String?
+  transactions Transaction[]
+}
+
+model Transaction {
+  id                    String          @id @default(uuid()) @db.Uuid
+  wristbandUuid         String          @db.Uuid
+  wristband             Wristband       @relation(fields: [wristbandUuid], references: [uuid])
+  type                  TransactionType
+  amount                Decimal
+  operatorId            String?         @db.Uuid
+  stripePaymentIntentId String?
+  createdAt             DateTime        @default(now())
+}
