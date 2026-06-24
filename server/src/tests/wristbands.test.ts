@@ -1,0 +1,50 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { buildApp } from '../app';
+import { prisma } from '../lib/prisma';
+import supertest from 'supertest';
+import { FastifyInstance } from 'fastify';
+
+let app: FastifyInstance;
+let vendorToken: string;
+const testEmail = 'wristbands-test@qrpfand.app';
+
+beforeAll(async () => {
+  app = await buildApp();
+  await app.ready();
+
+  await prisma.transaction.deleteMany({ where: { wristband: { event: { name: 'Wristbands Test Event' } } } });
+  await prisma.wristband.deleteMany({ where: { event: { name: 'Wristbands Test Event' } } });
+  await prisma.event.deleteMany({ where: { name: 'Wristbands Test Event' } });
+
+  vendorToken = app.jwt.sign({ sub: 'v-wristband', role: 'VENDOR' });
+});
+
+afterAll(async () => {
+  await prisma.transaction.deleteMany({ where: { wristband: { event: { name: 'Wristbands Test Event' } } } });
+  await prisma.wristband.deleteMany({ where: { event: { name: 'Wristbands Test Event' } } });
+  await prisma.event.deleteMany({ where: { name: 'Wristbands Test Event' } });
+  await app.close();
+});
+
+describe('Wristband Ledger', () => {
+  it('should deplete pfand before cash and return correct breakdown', async () => {
+    const event = await prisma.event.create({
+      data: { name: 'Wristbands Test Event', status: 'ACTIVE', pfandValuePerItem: 1.00, minTopupAmount: 5.00 },
+    });
+
+    const wristband = await prisma.wristband.create({
+      data: { eventId: event.id, pfandBalance: 2.00, cashBalance: 10.00, status: 'ACTIVE' },
+    });
+
+    const response = await supertest(app.server)
+      .post(`/codes/${wristband.uuid}/debit`)
+      .set('Authorization', `Bearer ${vendorToken}`)
+      .send({ amount: 5.00 });
+
+    expect(response.status).toBe(200);
+    expect(Number(response.body.newPfandBalance)).toBe(0.00);
+    expect(Number(response.body.newCashBalance)).toBe(7.00);
+    expect(Number(response.body.pfandDeducted)).toBe(2.00);
+    expect(Number(response.body.cashDeducted)).toBe(3.00);
+  });
+});

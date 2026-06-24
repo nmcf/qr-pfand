@@ -1,0 +1,94 @@
+import { FastifyInstance } from 'fastify';
+import { WristbandService } from './wristbands.service';
+import { PaymentService } from '../payments/payments.service';
+import { CreditSchema, DebitSchema, TopupSchema, RefundRequestSchema } from './wristbands.schema';
+import { prisma } from '../../lib/prisma';
+import { requireActiveVendor } from '../../lib/vendor-guard';
+
+export default async function (fastify: FastifyInstance) {
+  const service = new WristbandService();
+  const paymentService = new PaymentService();
+
+  fastify.get('/:uuid', async (request, reply) => {
+    const { uuid } = request.params as { uuid: string };
+    try {
+      return await service.getWristband(uuid);
+    } catch (err: any) {
+      return reply.code(404).send({ error: err.message });
+    }
+  });
+
+  fastify.post('/:uuid/credit', {
+    preValidation: [fastify.authenticate, fastify.requireRole('VENDOR', 'OPERATOR', 'ADMIN'), requireActiveVendor],
+  }, async (request, reply) => {
+    const { uuid } = request.params as { uuid: string };
+    const body = CreditSchema.parse(request.body);
+    try {
+      return await service.creditPfand(uuid, body.itemCount, body.itemType);
+    } catch (err: any) {
+      return reply.code(400).send({ error: err.message });
+    }
+  });
+
+  fastify.post('/:uuid/debit', {
+    preValidation: [fastify.authenticate, fastify.requireRole('VENDOR', 'ADMIN'), requireActiveVendor],
+  }, async (request, reply) => {
+    const { uuid } = request.params as { uuid: string };
+    const body = DebitSchema.parse(request.body);
+    try {
+      return await service.debitPurchase(uuid, body.amount);
+    } catch (err: any) {
+      return reply.code(400).send({ error: err.message });
+    }
+  });
+
+  fastify.post('/:uuid/topup/intent', {
+    config: {
+      rateLimit: { max: 5, timeWindow: '1 minute' },
+    },
+  }, async (request, reply) => {
+    const { uuid } = request.params as { uuid: string };
+    const body = TopupSchema.parse(request.body);
+
+    const wristband = await prisma.wristband.findUnique({
+      where: { uuid },
+      include: { event: true },
+    });
+    if (!wristband) return reply.code(404).send({ error: 'WRISTBAND_NOT_FOUND' });
+    if (wristband.event.status !== 'ACTIVE') return reply.code(400).send({ error: 'EVENT_NOT_ACTIVE' });
+
+    if (process.env.NODE_ENV !== 'production') {
+      const intentId = paymentService.createSandboxIntent(uuid, body.amount);
+      const returnUrl = `/w/${uuid}`;
+      return {
+        url: `/payment/mock-checkout?intentId=${intentId}&amount=${body.amount}&returnUrl=${encodeURIComponent(returnUrl)}`,
+      };
+    }
+
+    const origin = `${request.protocol}://${request.hostname}`;
+    const url = await service.createStripeCheckoutSession(uuid, body.amount, origin);
+    return { url };
+  });
+
+  fastify.post('/:uuid/refund-request', async (request, reply) => {
+    const { uuid } = request.params as { uuid: string };
+    const body = RefundRequestSchema.parse(request.body);
+    try {
+      await service.requestRefund(uuid, body.fullName, body.iban, body.bic);
+      return { status: 'ok' };
+    } catch (err: any) {
+      return reply.code(400).send({ error: err.message });
+    }
+  });
+
+  fastify.post('/:uuid/mark-refunded', {
+    preValidation: [fastify.authenticate, fastify.requireRole('ADMIN')],
+  }, async (request, reply) => {
+    const { uuid } = request.params as { uuid: string };
+    try {
+      return await service.markRefunded(uuid);
+    } catch (err: any) {
+      return reply.code(400).send({ error: err.message });
+    }
+  });
+}

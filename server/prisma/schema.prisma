@@ -13,6 +13,12 @@ enum Role {
   VENDOR
 }
 
+enum VendorStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
 enum EventStatus {
   DRAFT
   ACTIVE
@@ -34,21 +40,34 @@ enum TransactionType {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
+  id           String        @id @default(uuid()) @db.Uuid
+  email        String        @unique
   name         String
   role         Role
   passwordHash String
-  eventId      String?  @db.Uuid
+  eventId      String?       @db.Uuid
+  status       VendorStatus  @default(ACTIVE)
+  events       VendorEvent[]
 }
 
 model Event {
-  id                String      @id @default(uuid()) @db.Uuid
+  id                String        @id @default(uuid()) @db.Uuid
   name              String
-  status            EventStatus @default(DRAFT)
+  status            EventStatus   @default(DRAFT)
   pfandValuePerItem Decimal
   minTopupAmount    Decimal
   wristbands        Wristband[]
+  vendors           VendorEvent[]
+}
+
+model VendorEvent {
+  id       String @id @default(uuid()) @db.Uuid
+  vendorId String @db.Uuid
+  eventId  String @db.Uuid
+  vendor   User   @relation(fields: [vendorId], references: [id])
+  event    Event  @relation(fields: [eventId], references: [id])
+
+  @@unique([vendorId, eventId])
 }
 
 model Wristband {
@@ -72,6 +91,6 @@ model Transaction {
   type                  TransactionType
   amount                Decimal
   operatorId            String?         @db.Uuid
-  stripePaymentIntentId String?
+  paymentReference      String?
   createdAt             DateTime        @default(now())
 }

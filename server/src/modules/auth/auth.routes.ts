@@ -4,7 +4,11 @@ import { AuthService } from './auth.service';
 import { LoginSchema, CreateUserSchema } from './auth.schema';
 
 export default async function (fastify: FastifyInstance) {
-  fastify.post('/login', async (request, reply) => {
+  fastify.post('/login', {
+    config: {
+      rateLimit: { max: 5, timeWindow: '1 minute' },
+    },
+  }, async (request, reply) => {
     const data = LoginSchema.parse(request.body);
     
     const user = await prisma.user.findUnique({ where: { email: data.email } });
@@ -19,6 +23,14 @@ export default async function (fastify: FastifyInstance) {
 
     const token = fastify.jwt.sign({ sub: user.id, role: user.role, eventId: user.eventId });
     return { token };
+  });
+
+  fastify.get('/users', { preValidation: [fastify.authenticate, fastify.requireRole('ADMIN')] }, async (_request) => {
+    const users = await prisma.user.findMany({
+      select: { id: true, email: true, name: true, role: true, eventId: true },
+      orderBy: { name: 'asc' },
+    });
+    return users;
   });
 
   fastify.get('/me', { preValidation: [fastify.authenticate] }, async (request, reply) => {
@@ -46,6 +58,9 @@ export default async function (fastify: FastifyInstance) {
         role: data.role,
         passwordHash: hash,
         eventId: data.eventId,
+        ...(data.role === 'VENDOR' && data.eventId ? {
+          events: { create: { eventId: data.eventId } },
+        } : {}),
       }
     });
 

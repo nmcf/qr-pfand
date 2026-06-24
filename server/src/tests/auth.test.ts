@@ -3,13 +3,15 @@ import { buildApp } from '../app';
 import { prisma } from '../lib/prisma';
 import { AuthService } from '../modules/auth/auth.service';
 import supertest from 'supertest';
+import { FastifyInstance } from 'fastify';
 
-const app = buildApp();
+let app: FastifyInstance;
 let adminToken = '';
 
 beforeAll(async () => {
+  app = await buildApp();
   await app.ready();
-  
+
   await prisma.user.deleteMany({ where: { email: { contains: 'test' } } });
 
   const hash = await AuthService.hashPassword('password123');
@@ -33,7 +35,7 @@ describe('Auth Module', () => {
     const response = await supertest(app.server)
       .post('/auth/login')
       .send({ email: 'admin_test@qrpfand.app', password: 'password123' });
-    
+
     expect(response.status).toBe(200);
     expect(response.body.token).toBeDefined();
     adminToken = response.body.token;
@@ -43,7 +45,7 @@ describe('Auth Module', () => {
     const response = await supertest(app.server)
       .post('/auth/login')
       .send({ email: 'admin_test@qrpfand.app', password: 'wrongpassword' });
-    
+
     expect(response.status).toBe(401);
   });
 
@@ -51,7 +53,7 @@ describe('Auth Module', () => {
     const response = await supertest(app.server)
       .get('/auth/me')
       .set('Authorization', `Bearer ${adminToken}`);
-    
+
     expect(response.status).toBe(200);
     expect(response.body.email).toBe('admin_test@qrpfand.app');
   });
@@ -59,7 +61,7 @@ describe('Auth Module', () => {
   it('should reject /auth/me without a token', async () => {
     const response = await supertest(app.server)
       .get('/auth/me');
-    
+
     expect(response.status).toBe(401);
   });
 
@@ -73,7 +75,7 @@ describe('Auth Module', () => {
         name: 'Test Operator',
         role: 'OPERATOR'
       });
-    
+
     expect(response.status).toBe(200);
     expect(response.body.email).toBe('operator_test@qrpfand.app');
   });
