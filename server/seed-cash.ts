@@ -2,14 +2,20 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+const uuid = process.argv[2];
+if (!uuid) {
+  console.error('Usage: npx tsx seed-cash.ts <wristband-uuid>');
+  process.exit(1);
+}
+
 async function main() {
   const updated = await prisma.wristband.update({
-    where: { uuid: 'f8415d07-7df1-49eb-b717-c9512e788653' },
+    where: { uuid },
     data: {
-      cashBalance: 20.00, // Forces the €20.00 cash allocation directly
+      cashBalance: 20.00,
     },
   });
-  
+
   console.log(`\n✅ Wallet balance updated directly!`);
   console.log(`Wristband: ${updated.uuid}`);
   console.log(`New Cash Balance: €${updated.cashBalance}\n`);

@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Scanner from './Scanner';
 import { useAuth } from '../context/AuthContext';
+import { getDeviceId } from '../lib/device';
 import axios from 'axios';
 
 const API_BASE = '/api';
@@ -45,13 +46,19 @@ export default function OperatorTerminal() {
     }
   };
 
+  const handleScan = useCallback((scanned: string) => {
+    setUuid(scanned);
+    setMessage(null);
+    setError(null);
+  }, []);
+
   const handleCredit = async (itemCount: number, itemType: 'CUP' | 'CAN') => {
     if (!uuid) return;
     setLoading(true);
     setMessage(null);
     setError(null);
     try {
-      await axios.post(`${API_BASE}/codes/${uuid}/credit`, { itemCount, itemType }, { headers });
+      await axios.post(`${API_BASE}/codes/${uuid}/credit`, { itemCount, itemType, deviceId: getDeviceId() }, { headers });
       setMessage(`Credited ${itemCount} ${itemType}(s)`);
       setTimeout(() => {
         setMessage(null);
@@ -68,7 +75,7 @@ export default function OperatorTerminal() {
     <div className="staff-terminal">
       <h1>Operator Terminal</h1>
 
-      <Scanner onScan={(scanned) => { setUuid(scanned); setMessage(null); setError(null); }} />
+      <Scanner onScan={handleScan} />
 
       <div className="staff-card" style={{ marginTop: '0.75rem', padding: '0.75rem' }}>
         <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>

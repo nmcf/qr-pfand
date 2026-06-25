@@ -8,5 +8,8 @@ export function handleVendorApiError(
     onLockout();
     return 'VENDOR_NOT_ACTIVE';
   }
+  if (msg === 'FEATURE_DISABLED') {
+    return (err as any)?.response?.data?.message || 'This feature is disabled for this event.';
+  }
   return msg;
 }

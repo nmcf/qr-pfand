@@ -35,7 +35,7 @@ export default function VendorTerminal() {
     try {
       const data = await fetchWristband(cleaned);
       setWristbandData(data);
-      setState('actionSelect');
+      setState(data.featuresPaymentsEnabled ? 'actionSelect' : 'credit');
     } catch {
       const msg = 'Wristband not found. Check the UUID and try again.';
       setError(msg);
@@ -196,10 +196,11 @@ export default function VendorTerminal() {
         </div>
       )}
 
-      {state === 'actionSelect' && wristbandUuid && (
+      {state === 'actionSelect' && wristbandData && (
         <ActionSelector
-          wristbandUuid={wristbandUuid}
-          pfandValue={wristbandData?.pfandValuePerItem ?? 0}
+          wristbandUuid={wristbandUuid!}
+          pfandValue={wristbandData.pfandValuePerItem}
+          paymentsEnabled={wristbandData.featuresPaymentsEnabled}
           onSelectDebit={() => setState('debit')}
           onSelectCredit={() => setState('credit')}
           onCancel={handleCancel}

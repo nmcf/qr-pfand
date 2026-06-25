@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 interface Props {
@@ -9,13 +9,14 @@ interface Props {
 
 export default function ProtectedRoute({ children, allowedRoles }: Props) {
   const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate to="/staff/login" replace />;
+    return <Navigate to="/staff/login" state={{ from: location.pathname }} replace />;
   }
 
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/staff/login" replace />;
+    return <Navigate to="/staff/login" state={{ error: 'unauthorized_role' }} replace />;
   }
 
   return <>{children}</>;

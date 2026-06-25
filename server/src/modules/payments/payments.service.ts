@@ -2,7 +2,7 @@ import { prisma } from '../../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 
 interface SandboxIntent {
-  uuid: string;
+  wristbandUuid: string;
   amount: number;
   createdAt: Date;
 }
@@ -14,11 +14,15 @@ const sandboxIntents = new Map<string, SandboxIntent>();
 export class PaymentService {
   createSandboxIntent(uuid: string, amount: number): string {
     const id = `sandbox_intent_${Date.now()}_${++intentCounter}`;
-    sandboxIntents.set(id, { uuid, amount, createdAt: new Date() });
+    sandboxIntents.set(id, { wristbandUuid: uuid, amount, createdAt: new Date() });
     return id;
   }
 
-  async confirmSandboxIntent(intentId: string) {
+  getSandboxIntent(intentId: string): SandboxIntent | undefined {
+    return sandboxIntents.get(intentId);
+  }
+
+  async confirmSandboxIntent(intentId: string, operatorId?: string, deviceId?: string) {
     const intent = sandboxIntents.get(intentId);
     if (!intent) throw new Error('INTENT_NOT_FOUND');
     if (Date.now() - intent.createdAt.getTime() > SANDBOX_TTL) {
@@ -26,11 +30,9 @@ export class PaymentService {
       throw new Error('INTENT_EXPIRED');
     }
 
-    sandboxIntents.delete(intentId);
-
     return await prisma.$transaction(async (tx) => {
       const [wristband] = await tx.$queryRaw<any[]>`
-        SELECT * FROM "Wristband" WHERE "uuid" = ${intent.uuid}::uuid FOR UPDATE
+        SELECT * FROM "Wristband" WHERE "uuid" = ${intent.wristbandUuid}::uuid FOR UPDATE
       `;
       if (!wristband) throw new Error('WRISTBAND_NOT_FOUND');
       if (wristband.status !== 'ACTIVE') throw new Error('WRISTBAND_NOT_ACTIVE');
@@ -42,19 +44,23 @@ export class PaymentService {
       const newBalance = new Decimal(wristband.cashBalance).add(intent.amount);
 
       await tx.wristband.update({
-        where: { uuid: intent.uuid },
+        where: { uuid: intent.wristbandUuid },
         data: { cashBalance: newBalance },
       });
 
       await tx.transaction.create({
         data: {
-          wristbandUuid: intent.uuid,
+          wristbandUuid: intent.wristbandUuid,
+          eventId: wristband.eventId,
           type: 'TOPUP',
           amount: new Decimal(intent.amount),
           paymentReference: intentId,
+          operatorId,
+          deviceId,
         },
       });
 
+      sandboxIntents.delete(intentId);
       return { cashBalance: newBalance };
     });
   }

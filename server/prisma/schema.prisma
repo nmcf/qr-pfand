@@ -51,13 +51,16 @@ model User {
 }
 
 model Event {
-  id                String        @id @default(uuid()) @db.Uuid
-  name              String
-  status            EventStatus   @default(DRAFT)
-  pfandValuePerItem Decimal
-  minTopupAmount    Decimal
-  wristbands        Wristband[]
-  vendors           VendorEvent[]
+  id                      String        @id @default(uuid()) @db.Uuid
+  name                    String
+  status                  EventStatus   @default(DRAFT)
+  pfandValuePerItem       Decimal
+  minTopupAmount          Decimal
+  featuresPaymentsEnabled Boolean       @default(true)
+  featuresTopUpEnabled    Boolean       @default(true)
+  wristbands              Wristband[]
+  transactions            Transaction[]
+  vendors                 VendorEvent[]
 }
 
 model VendorEvent {
@@ -88,9 +91,14 @@ model Transaction {
   id                    String          @id @default(uuid()) @db.Uuid
   wristbandUuid         String          @db.Uuid
   wristband             Wristband       @relation(fields: [wristbandUuid], references: [uuid])
+  eventId               String          @db.Uuid
+  event                 Event           @relation(fields: [eventId], references: [id])
   type                  TransactionType
   amount                Decimal
   operatorId            String?         @db.Uuid
+  deviceId              String?
   paymentReference      String?
   createdAt             DateTime        @default(now())
+
+  @@index([eventId])
 }

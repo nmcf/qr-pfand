@@ -7,7 +7,7 @@ interface Props {
   onCancel: () => void;
 }
 
-export default function CheckoutForm({ uuid, onCancel }: Props) {
+export default function CheckoutForm({ uuid, onSuccess, onCancel }: Props) {
   const [amount, setAmount] = useState('10');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export default function CheckoutForm({ uuid, onCancel }: Props) {
       }
 
       const { url } = await createTopupIntent(uuid, parsedAmount);
+      onSuccess();
       window.location.href = url;
     } catch (err: any) {
       setError(err?.response?.data?.error || err.message || 'Payment failed');

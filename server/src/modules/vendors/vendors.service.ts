@@ -165,7 +165,7 @@ export class VendorService {
     const skip = (opts.page - 1) * opts.pageSize;
 
     const where: any = {
-      wristband: { eventId: { in: eventIds } },
+      eventId: { in: eventIds },
     };
 
     if (opts.search) {
@@ -190,11 +190,7 @@ export class VendorService {
           operatorId: true,
           paymentReference: true,
           createdAt: true,
-          wristband: {
-            select: {
-              event: { select: { id: true, name: true } },
-            },
-          },
+          event: { select: { id: true, name: true } },
         },
       }),
       prisma.transaction.count({ where }),
@@ -209,8 +205,8 @@ export class VendorService {
         operatorId: r.operatorId,
         paymentReference: r.paymentReference,
         createdAt: r.createdAt,
-        eventName: r.wristband.event.name,
-        eventId: r.wristband.event.id,
+        eventName: r.event.name,
+        eventId: r.event.id,
       })),
       total,
       page: opts.page,

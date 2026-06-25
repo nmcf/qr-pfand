@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function StaffLogin() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const roleError = (location.state as any)?.error === 'unauthorized_role';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +32,13 @@ export default function StaffLogin() {
     <div className="staff-terminal">
       <div className="staff-login-form">
         <h1>Staff Login</h1>
+        {roleError && (
+          <div className="staff-card" style={{ borderColor: 'var(--staff-error)', marginBottom: '1rem', padding: '0.75rem' }}>
+            <p style={{ color: 'var(--staff-error)', fontSize: '0.875rem', margin: 0 }}>
+              You do not have permission to access that page. Log in with an account that has the required role.
+            </p>
+          </div>
+        )}
         <form className="card" onSubmit={handleSubmit}>
           <div>
             <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Email</label>

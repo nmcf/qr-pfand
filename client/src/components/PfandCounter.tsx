@@ -20,6 +20,7 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
   const [quantity, setQuantity] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const delayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeatTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const increment = () => setQuantity(prev => Math.min(prev + 1, MAX_ITEMS));
@@ -31,7 +32,8 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
   const startLongPress = (fn: () => void, canContinue: () => boolean) => {
     if (!canContinue()) return;
     fn();
-    const delayTimer = setTimeout(() => {
+    delayTimerRef.current = setTimeout(() => {
+      delayTimerRef.current = null;
       repeatTimerRef.current = setInterval(() => {
         if (!canContinue()) {
           stopLongPress();
@@ -40,10 +42,13 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
         fn();
       }, REPEAT_INTERVAL);
     }, LONG_PRESS_DELAY);
-    repeatTimerRef.current = delayTimer as any;
   };
 
   const stopLongPress = () => {
+    if (delayTimerRef.current) {
+      clearTimeout(delayTimerRef.current);
+      delayTimerRef.current = null;
+    }
     if (repeatTimerRef.current) {
       clearInterval(repeatTimerRef.current);
       repeatTimerRef.current = null;
@@ -59,7 +64,7 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
       onSuccess();
     } catch (err: any) {
       const msg = handleVendorApiError(err, onLockout);
-      setError(msg);
+      if (msg !== 'VENDOR_NOT_ACTIVE') setError(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -123,7 +128,7 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
         {isSubmitting ? (
           <span>⏳ Processing…</span>
         ) : (
-          <span>✅ Confirm &amp; Credit Wristband</span>
+          <span>✅ Confirm & Credit Wristband</span>
         )}
       </button>
 

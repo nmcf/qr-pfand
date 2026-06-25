@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getDeviceId } from '../lib/device';
 
 const API_BASE = '/api';
 
@@ -10,6 +11,8 @@ export interface WristbandData {
   eventName: string;
   eventStatus: string;
   pfandValuePerItem: number;
+  featuresPaymentsEnabled: boolean;
+  featuresTopUpEnabled: boolean;
   recentTransactions: Array<{
     id: string;
     type: string;
@@ -34,7 +37,7 @@ export async function createTopupIntent(uuid: string, amount: number): Promise<{
 export async function creditWristband(uuid: string, itemCount: number, itemType: 'CUP' | 'CAN', token: string) {
   const { data } = await axios.post(
     `${API_BASE}/codes/${uuid}/credit`,
-    { itemCount, itemType },
+    { itemCount, itemType, deviceId: getDeviceId() },
     { headers: { Authorization: `Bearer ${token}` } }
   );
   return data;
@@ -43,7 +46,7 @@ export async function creditWristband(uuid: string, itemCount: number, itemType:
 export async function debitWristband(uuid: string, amount: number, token: string) {
   const { data } = await axios.post(
     `${API_BASE}/codes/${uuid}/debit`,
-    { amount },
+    { amount, deviceId: getDeviceId() },
     { headers: { Authorization: `Bearer ${token}` } }
   );
   return data;

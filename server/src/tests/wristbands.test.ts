@@ -6,7 +6,6 @@ import { FastifyInstance } from 'fastify';
 
 let app: FastifyInstance;
 let vendorToken: string;
-const testEmail = 'wristbands-test@qrpfand.app';
 
 beforeAll(async () => {
   app = await buildApp();
@@ -15,14 +14,19 @@ beforeAll(async () => {
   await prisma.transaction.deleteMany({ where: { wristband: { event: { name: 'Wristbands Test Event' } } } });
   await prisma.wristband.deleteMany({ where: { event: { name: 'Wristbands Test Event' } } });
   await prisma.event.deleteMany({ where: { name: 'Wristbands Test Event' } });
+  await prisma.user.deleteMany({ where: { email: 'vendor-wristbands-test@qrpfand.app' } });
 
-  vendorToken = app.jwt.sign({ sub: 'v-wristband', role: 'VENDOR' });
+  const vendor = await prisma.user.create({
+    data: { email: 'vendor-wristbands-test@qrpfand.app', name: 'Vendor WB Test', passwordHash: '', role: 'VENDOR', status: 'ACTIVE' },
+  });
+  vendorToken = app.jwt.sign({ sub: vendor.id, role: 'VENDOR' });
 });
 
 afterAll(async () => {
   await prisma.transaction.deleteMany({ where: { wristband: { event: { name: 'Wristbands Test Event' } } } });
   await prisma.wristband.deleteMany({ where: { event: { name: 'Wristbands Test Event' } } });
   await prisma.event.deleteMany({ where: { name: 'Wristbands Test Event' } });
+  await prisma.user.deleteMany({ where: { email: 'vendor-wristbands-test@qrpfand.app' } });
   await app.close();
 });
 

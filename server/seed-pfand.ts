@@ -1,11 +1,17 @@
 import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
+const uuid = process.argv[2];
+if (!uuid) {
+  console.error('Usage: npx tsx seed-pfand.ts <wristband-uuid>');
+  process.exit(1);
+}
+
 async function main() {
   const updated = await prisma.wristband.update({
-    where: { uuid: 'f8415d07-7df1-49eb-b717-c9512e788653' },
+    where: { uuid },
     data: {
-      pfandBalance: 4.00, // Injects 2 cups * €2.00 rule directly
+      pfandBalance: 4.00,
     },
   });
   console.log(`\n✅ Pfand balance updated directly! New Pfand Balance: €${updated.pfandBalance}\n`);

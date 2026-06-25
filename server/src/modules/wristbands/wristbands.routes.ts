@@ -24,7 +24,7 @@ export default async function (fastify: FastifyInstance) {
     const { uuid } = request.params as { uuid: string };
     const body = CreditSchema.parse(request.body);
     try {
-      return await service.creditPfand(uuid, body.itemCount, body.itemType);
+      return await service.creditPfand(uuid, body.itemCount, body.itemType, request.user.sub, body.deviceId);
     } catch (err: any) {
       return reply.code(400).send({ error: err.message });
     }
@@ -35,8 +35,18 @@ export default async function (fastify: FastifyInstance) {
   }, async (request, reply) => {
     const { uuid } = request.params as { uuid: string };
     const body = DebitSchema.parse(request.body);
+
+    const wristband = await prisma.wristband.findUnique({
+      where: { uuid },
+      select: { event: { select: { featuresPaymentsEnabled: true } } },
+    });
+    if (!wristband) return reply.code(404).send({ error: 'WRISTBAND_NOT_FOUND' });
+    if (!wristband.event.featuresPaymentsEnabled) {
+      return reply.code(400).send({ error: 'FEATURE_DISABLED', message: 'Payments are disabled for this event.' });
+    }
+
     try {
-      return await service.debitPurchase(uuid, body.amount);
+      return await service.debitPurchase(uuid, body.amount, request.user.sub, body.deviceId);
     } catch (err: any) {
       return reply.code(400).send({ error: err.message });
     }
@@ -56,6 +66,9 @@ export default async function (fastify: FastifyInstance) {
     });
     if (!wristband) return reply.code(404).send({ error: 'WRISTBAND_NOT_FOUND' });
     if (wristband.event.status !== 'ACTIVE') return reply.code(400).send({ error: 'EVENT_NOT_ACTIVE' });
+    if (!wristband.event.featuresTopUpEnabled) {
+      return reply.code(400).send({ error: 'FEATURE_DISABLED', message: 'Top-up is disabled for this event.' });
+    }
 
     if (process.env.NODE_ENV !== 'production') {
       const intentId = paymentService.createSandboxIntent(uuid, body.amount);
@@ -85,8 +98,9 @@ export default async function (fastify: FastifyInstance) {
     preValidation: [fastify.authenticate, fastify.requireRole('ADMIN')],
   }, async (request, reply) => {
     const { uuid } = request.params as { uuid: string };
+    const { deviceId } = (request.body || {}) as { deviceId?: string };
     try {
-      return await service.markRefunded(uuid);
+      return await service.markRefunded(uuid, request.user.sub, deviceId);
     } catch (err: any) {
       return reply.code(400).send({ error: err.message });
     }

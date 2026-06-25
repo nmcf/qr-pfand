@@ -6,7 +6,7 @@ export class WristbandService {
   async getWristband(uuid: string) {
     const wristband = await prisma.wristband.findUnique({
       where: { uuid },
-      include: { event: { select: { name: true, status: true, pfandValuePerItem: true } } },
+      include: { event: { select: { name: true, status: true, pfandValuePerItem: true, featuresPaymentsEnabled: true, featuresTopUpEnabled: true } } },
     });
     if (!wristband) throw new Error('WRISTBAND_NOT_FOUND');
 
@@ -24,11 +24,13 @@ export class WristbandService {
       eventName: wristband.event.name,
       eventStatus: wristband.event.status,
       pfandValuePerItem: wristband.event.pfandValuePerItem,
+      featuresPaymentsEnabled: wristband.event.featuresPaymentsEnabled,
+      featuresTopUpEnabled: wristband.event.featuresTopUpEnabled,
       recentTransactions,
     };
   }
 
-  async debitPurchase(uuid: string, amount: number) {
+  async debitPurchase(uuid: string, amount: number, operatorId?: string, deviceId?: string) {
     const chargeTotal = new Decimal(amount);
 
     return await prisma.$transaction(async (tx) => {
@@ -70,13 +72,13 @@ export class WristbandService {
 
       if (pfandDeduction.greaterThan(0)) {
         await tx.transaction.create({
-          data: { wristbandUuid: uuid, type: 'PFAND_DEBIT', amount: pfandDeduction },
+          data: { wristbandUuid: uuid, eventId: wristband.eventId, type: 'PFAND_DEBIT', amount: pfandDeduction, operatorId, deviceId },
         });
       }
 
       if (cashDeduction.greaterThan(0)) {
         await tx.transaction.create({
-          data: { wristbandUuid: uuid, type: 'CASH_DEBIT', amount: cashDeduction },
+          data: { wristbandUuid: uuid, eventId: wristband.eventId, type: 'CASH_DEBIT', amount: cashDeduction, operatorId, deviceId },
         });
       }
 
@@ -89,7 +91,7 @@ export class WristbandService {
     });
   }
 
-  async creditPfand(uuid: string, itemCount: number, itemType: 'CUP' | 'CAN') {
+  async creditPfand(uuid: string, itemCount: number, itemType: 'CUP' | 'CAN', operatorId?: string, deviceId?: string) {
     return await prisma.$transaction(async (tx) => {
       const [wristband] = await tx.$queryRaw<any[]>`
         SELECT * FROM "Wristband" WHERE "uuid" = ${uuid}::uuid FOR UPDATE
@@ -109,7 +111,7 @@ export class WristbandService {
       });
 
       await tx.transaction.create({
-        data: { wristbandUuid: uuid, type: 'PFAND_CREDIT', amount: creditAmount },
+        data: { wristbandUuid: uuid, eventId: wristband.eventId, type: 'PFAND_CREDIT', amount: creditAmount, operatorId, deviceId },
       });
 
       return {
@@ -142,33 +144,6 @@ export class WristbandService {
     });
   }
 
-  async executeSandboxTopup(uuid: string, amount: number) {
-    return await prisma.$transaction(async (tx) => {
-      const [wristband] = await tx.$queryRaw<any[]>`
-        SELECT * FROM "Wristband" WHERE "uuid" = ${uuid}::uuid FOR UPDATE
-      `;
-      if (!wristband) throw new Error('WRISTBAND_NOT_FOUND');
-      if (wristband.status !== 'ACTIVE') throw new Error('WRISTBAND_NOT_ACTIVE');
-
-      const event = await tx.event.findUnique({ where: { id: wristband.eventId } });
-      if (!event) throw new Error('EVENT_NOT_FOUND');
-      if (event.status !== 'ACTIVE') throw new Error('EVENT_NOT_ACTIVE');
-
-      const newBalance = new Decimal(wristband.cashBalance).add(amount);
-
-      await tx.wristband.update({
-        where: { uuid },
-        data: { cashBalance: newBalance },
-      });
-
-      await tx.transaction.create({
-        data: { wristbandUuid: uuid, type: 'TOPUP', amount: new Decimal(amount) },
-      });
-
-      return { cashBalance: newBalance };
-    });
-  }
-
   async createStripeCheckoutSession(uuid: string, amount: number, origin: string) {
     const amountInCents = Math.round(amount * 100);
     const stripe = getStripe();
@@ -193,7 +168,7 @@ export class WristbandService {
     return session.url!;
   }
 
-  async markRefunded(uuid: string) {
+  async markRefunded(uuid: string, operatorId?: string, deviceId?: string) {
     return await prisma.$transaction(async (tx) => {
       const [wristband] = await tx.$queryRaw<any[]>`
         SELECT * FROM "Wristband" WHERE "uuid" = ${uuid}::uuid FOR UPDATE
@@ -215,8 +190,11 @@ export class WristbandService {
       await tx.transaction.create({
         data: {
           wristbandUuid: uuid,
+          eventId: wristband.eventId,
           type: 'REFUND_PAYOUT',
           amount: payoutAmount,
+          operatorId,
+          deviceId,
         },
       });
 

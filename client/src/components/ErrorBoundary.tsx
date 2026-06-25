@@ -35,10 +35,10 @@ export default class ErrorBoundary extends Component<Props, State> {
           padding: '24px',
         }}>
           <h1 style={{ fontSize: '28px', margin: 0, textAlign: 'center' }}>
-            Network Connection Unstable
+            Something went wrong
           </h1>
           <p style={{ fontSize: '16px', color: '#9ca3af', textAlign: 'center', margin: 0 }}>
-            Please check your connection and try again.
+            An unexpected error occurred. Please reload and try again.
           </p>
           <button
             onClick={() => window.location.reload()}

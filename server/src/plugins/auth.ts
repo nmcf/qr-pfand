@@ -5,15 +5,18 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 type Role = 'ADMIN' | 'OPERATOR' | 'VENDOR';
 
 export default fp(async (fastify, opts) => {
-  fastify.register(fastifyJwt, {
-    secret: process.env.JWT_SECRET || 'supersecretkey',
-  });
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    throw new Error('JWT_SECRET environment variable is required');
+  }
+  fastify.register(fastifyJwt, { secret: jwtSecret });
 
   fastify.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       await request.jwtVerify();
     } catch (err) {
       reply.code(401).send({ error: 'Unauthorized' });
+      return reply;
     }
   });
 
@@ -21,6 +24,7 @@ export default fp(async (fastify, opts) => {
     return async (request: FastifyRequest, reply: FastifyReply) => {
       if (!request.user || !roles.includes(request.user.role as Role)) {
         reply.code(403).send({ error: 'Forbidden' });
+        return reply;
       }
     };
   });

@@ -9,6 +9,8 @@ export interface EventRow {
   pfandValuePerItem: number;
   minTopupAmount: number;
   totalWristbands: number;
+  featuresPaymentsEnabled: boolean;
+  featuresTopUpEnabled: boolean;
 }
 
 export interface UserRow {
@@ -55,6 +57,19 @@ export async function updateEventStatus(token: string, eventId: string, status: 
   const { data } = await axios.patch(
     `${API_BASE}/events/${eventId}/status`,
     { status },
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return data;
+}
+
+export async function updateEventFeatures(
+  token: string,
+  eventId: string,
+  payload: { featuresPaymentsEnabled?: boolean; featuresTopUpEnabled?: boolean },
+) {
+  const { data } = await axios.patch(
+    `${API_BASE}/events/${eventId}`,
+    payload,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return data;

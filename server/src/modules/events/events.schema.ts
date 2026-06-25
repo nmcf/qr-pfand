@@ -5,6 +5,8 @@ export const CreateEventSchema = z.object({
   name: z.string().min(3),
   pfandValuePerItem: z.number().positive(),
   minTopupAmount: z.number().positive(),
+  featuresPaymentsEnabled: z.boolean().optional().default(true),
+  featuresTopUpEnabled: z.boolean().optional().default(true),
 });
 
 export type CreateEventInput = z.infer<typeof CreateEventSchema>;
@@ -20,6 +22,13 @@ export const UpdateStatusSchema = z.object({
 });
 
 export type UpdateStatusInput = z.infer<typeof UpdateStatusSchema>;
+
+export const UpdateEventSchema = z.object({
+  featuresPaymentsEnabled: z.boolean().optional(),
+  featuresTopUpEnabled: z.boolean().optional(),
+});
+
+export type UpdateEventInput = z.infer<typeof UpdateEventSchema>;
 
 export const TransactionQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

@@ -13,12 +13,14 @@ beforeAll(async () => {
   await prisma.transaction.deleteMany({ where: { wristband: { event: { name: 'Concurrency Test Event' } } } });
   await prisma.wristband.deleteMany({ where: { event: { name: 'Concurrency Test Event' } } });
   await prisma.event.deleteMany({ where: { name: 'Concurrency Test Event' } });
+  await prisma.user.deleteMany({ where: { email: 'vendor-concurrency-test@qrpfand.app' } });
 });
 
 afterAll(async () => {
   await prisma.transaction.deleteMany({ where: { wristband: { event: { name: 'Concurrency Test Event' } } } });
   await prisma.wristband.deleteMany({ where: { event: { name: 'Concurrency Test Event' } } });
   await prisma.event.deleteMany({ where: { name: 'Concurrency Test Event' } });
+  await prisma.user.deleteMany({ where: { email: 'vendor-concurrency-test@qrpfand.app' } });
   await app.close();
 });
 
@@ -32,7 +34,10 @@ describe('Concurrency Double-Spend Protection', () => {
       data: { eventId: event.id, pfandBalance: 0.00, cashBalance: 10.00, status: 'ACTIVE' },
     });
 
-    const vendorToken = app.jwt.sign({ sub: 'v-race', role: 'VENDOR' });
+    const vendor = await prisma.user.create({
+      data: { email: 'vendor-concurrency-test@qrpfand.app', name: 'Vendor Race', passwordHash: '', role: 'VENDOR', status: 'ACTIVE' },
+    });
+    const vendorToken = app.jwt.sign({ sub: vendor.id, role: 'VENDOR' });
     const headers = { Authorization: `Bearer ${vendorToken}` };
 
     const requests = Array.from({ length: 5 }).map(() =>

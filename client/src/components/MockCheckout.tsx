@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { getDeviceId } from '../lib/device';
 import axios from 'axios';
 
 const API_BASE = '/api';
@@ -50,7 +51,7 @@ export default function MockCheckout() {
     setError(null);
 
     try {
-      await axios.post(`${API_BASE}/payments/mock/confirm`, { intentId });
+      await axios.post(`${API_BASE}/payments/mock/confirm`, { intentId, deviceId: getDeviceId() });
       const successUrl = new URL(returnUrl, window.location.origin);
       successUrl.searchParams.set('payment', 'success');
       window.location.href = successUrl.toString();

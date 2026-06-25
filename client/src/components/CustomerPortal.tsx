@@ -36,9 +36,15 @@ export default function CustomerPortal() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['wristband', uuid],
     queryFn: () => fetchWristband(uuid!),
-    refetchInterval: 5000,
     enabled: !!uuid,
   });
+
+  useEffect(() => {
+    if (paymentOutcome === 'success') {
+      const timer = setTimeout(() => refetch(), 500);
+      return () => clearTimeout(timer);
+    }
+  }, [paymentOutcome, refetch]);
 
   if (isLoading) {
     return (
@@ -61,6 +67,13 @@ export default function CustomerPortal() {
 
   const statusClass = data.eventStatus === 'ACTIVE' ? 'active' : data.eventStatus === 'ENDED' ? 'ended' : 'draft';
   const isEnded = data.eventStatus === 'ENDED';
+
+  const displayedTransactions = data.recentTransactions.filter((tx) => {
+    if (!data.featuresTopUpEnabled && (tx.type === 'TOPUP' || tx.type === 'CASH_DEBIT')) {
+      return false;
+    }
+    return true;
+  });
 
   const handleRefundSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,10 +112,12 @@ export default function CustomerPortal() {
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
-        <div className="balance-card cash">
-          <span className="label">Prepaid Cash Balance</span>
-          <span className="value">&euro;{Number(data.cashBalance).toFixed(2)}</span>
-        </div>
+        {data.featuresTopUpEnabled && (
+          <div className="balance-card cash">
+            <span className="label">Prepaid Cash Balance</span>
+            <span className="value">&euro;{Number(data.cashBalance).toFixed(2)}</span>
+          </div>
+        )}
         <div className="balance-card pfand">
           <span className="label">Pfand Balance</span>
           <span className="value">&euro;{Number(data.pfandBalance).toFixed(2)}</span>
@@ -123,7 +138,21 @@ export default function CustomerPortal() {
         </p>
       </div>
 
-      {!isEnded && data.eventStatus === 'ACTIVE' && (
+      {displayedTransactions.length > 0 && (
+        <div className="card" style={{ marginTop: '1rem' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.75rem' }}>Recent Activity</h3>
+          {displayedTransactions.map(tx => (
+            <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.375rem 0', borderBottom: '1px solid var(--border-color)' }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                {tx.type === 'TOPUP' ? 'Top-up' : tx.type === 'CASH_DEBIT' ? 'Debit' : tx.type === 'PFAND_CREDIT' ? 'Pfand Credit' : tx.type}
+              </span>
+              <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>€{Number(tx.amount).toFixed(2)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!isEnded && data.eventStatus === 'ACTIVE' && data.featuresTopUpEnabled && (
         <>
           {showTopup ? (
             <CheckoutForm uuid={uuid!} onSuccess={() => { setShowTopup(false); refetch(); }} onCancel={() => setShowTopup(false)} />

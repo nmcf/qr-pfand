@@ -1,12 +1,13 @@
 interface Props {
   wristbandUuid: string;
   pfandValue: number;
+  paymentsEnabled: boolean;
   onSelectDebit: () => void;
   onSelectCredit: () => void;
   onCancel: () => void;
 }
 
-export default function ActionSelector({ wristbandUuid, pfandValue, onSelectDebit, onSelectCredit, onCancel }: Props) {
+export default function ActionSelector({ wristbandUuid, pfandValue, paymentsEnabled, onSelectDebit, onSelectCredit, onCancel }: Props) {
   return (
     <div style={{
       position: 'fixed',
@@ -35,13 +36,15 @@ export default function ActionSelector({ wristbandUuid, pfandValue, onSelectDebi
           Pfand Value: €{Number(pfandValue).toFixed(2)} / item
         </p>
 
-        <button
-          className="staff-btn staff-btn-primary"
-          style={{ width: '100%', marginBottom: '1rem', fontSize: '1.5rem', padding: '1.5rem' }}
-          onClick={onSelectDebit}
-        >
-          🛒 Process Sale / Debit
-        </button>
+        {paymentsEnabled && (
+          <button
+            className="staff-btn staff-btn-primary"
+            style={{ width: '100%', marginBottom: '1rem', fontSize: '1.5rem', padding: '1.5rem' }}
+            onClick={onSelectDebit}
+          >
+            🛒 Process Sale / Debit
+          </button>
+        )}
 
         <button
           className="staff-btn staff-btn-primary"

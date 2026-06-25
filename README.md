@@ -26,6 +26,10 @@ qr-pfand/
 ├── pnpm-workspace.yaml            # Monorepo directory link vectors
 ├── tsconfig.json                   # Shared compiler options configuration
 ├── .github/workflows/ci.yml        # CI/CD integration testing suite
+├── docs/
+│   ├── architecture-and-review.md  # Full architecture documentation
+│   ├── scanner-bug.md             # Mobile QR decode investigation log
+│   └── code-review-2026-06-25.md  # 39-item audit findings (server + client)
 ├── client/                         # Vite-powered React Frontend (PWA ready)
 │   ├── index.html
 │   ├── package.json
@@ -34,6 +38,7 @@ qr-pfand/
 │       ├── App.tsx                 # Client routing engine
 │       ├── index.css               # Base layout styling definitions
 │       ├── staff.css               # High-contrast, large touch-target CSS for outdoor terminals
+│       ├── lib/device.ts           # Device ID generation (crypto.randomUUID + localStorage)
 │       ├── api/wristbands.ts       # TanStack Query data layer
 │       ├── components/
 │       │   ├── AdminPanel.tsx      # Multi-stage event control & refund dashboard
@@ -42,8 +47,9 @@ qr-pfand/
 │       │   ├── ErrorBoundary.tsx   # Device runtime crash protection
 │       │   ├── OperatorTerminal.tsx# Mobile camera UI for item return drop-offs
 │       │   ├── ProtectedRoute.tsx  # Layout-gate for staff authorization roles
-│       │   ├── Scanner.tsx         # Universal camera scanning & USB physical wedge buffer
-│       │   └── VendorTerminal.tsx  # POS Touch Checkout terminal supporting numeric keypads
+│       │   ├── Scanner.tsx         # Auto-start html5-qrcode (Version A baseline)
+│       │   ├── VendorTerminal.tsx  # POS Touch Checkout terminal supporting numeric keypads
+│       │   └── WristbandsTab.tsx   # Wristband search & refund management
 │       └── context/AuthContext.tsx # Central JWT interceptor & credential context
 └── server/                         # Fastify-powered Backend API Node
     ├── Dockerfile                  # Multi-stage production container profile
@@ -58,6 +64,8 @@ qr-pfand/
         └── modules/
             ├── auth/               # Argon2 secure access and credentials verification
             ├── events/             # Batch wristband allocation & SEPA CSV export loops
+            ├── payments/           # Stripe sandbox intent creation
+            ├── vendors/            # Vendor CRUD & event association
             ├── webhooks/           # Idempotent Stripe webhook confirmation logic
             └── wristbands/         # Core multi-wallet row-locked debit engine
 
@@ -160,3 +168,26 @@ Execute the complete regression test array, validating role tokens, multi-wallet
 pnpm test
 
 ```
+
+---
+
+## Known Issues & Audit Findings
+
+A full code audit (June 2026) identified **39 issues** across server (30) and client (20), including 6 critical and 10 high-severity findings. See [docs/code-review-2026-06-25.md](docs/code-review-2026-06-25.md) for the complete list.
+
+**Critical (production-blocking):**
+- Global JSON content-type parser override breaks all POST/PUT/PATCH API endpoints
+- Hardcoded JWT fallback secret (`'supersecretkey'`) — anyone can forge admin tokens
+- Refund-request endpoint has no authentication
+- Webhook TOCTOU race allows double-credit on duplicate deliveries
+- Webhook does not verify event is ACTIVE before crediting
+- Sandbox intent double-credit race
+
+**High:**
+- CSV injection in SEPA export (formula-trigger characters unsanitized)
+- Missing `return reply` in auth hooks after error send
+- Undefined CSS variables (`--border`, `--radius-md`) and missing `.spinner` class
+- PfandCounter long-press race condition and literal `&amp;` rendering
+
+**Mobile QR decode limitation:**
+The `html5-qrcode` v2.3.8 scanner works on laptop browsers but does not decode on iOS/Android mobile devices. Five alternative implementations were attempted (low-level camera API, ZXing, native `getUserMedia` + jsQR) — all fail identically on mobile. See [docs/scanner-bug.md](docs/scanner-bug.md) for the full investigation log. Hardware keyboard-wedge scanners and manual UUID entry continue to work on all devices.

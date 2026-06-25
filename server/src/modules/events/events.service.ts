@@ -9,7 +9,7 @@ export class EventService {
   ) {
     const skip = (opts.page - 1) * opts.pageSize;
 
-    const where: any = { wristband: { eventId } };
+    const where: any = { eventId };
     if (opts.type) where.type = opts.type;
     if (opts.search) {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(opts.search);
@@ -94,6 +94,8 @@ export class EventService {
       pfandValuePerItem: e.pfandValuePerItem,
       minTopupAmount: e.minTopupAmount,
       totalWristbands: e._count.wristbands,
+      featuresPaymentsEnabled: e.featuresPaymentsEnabled,
+      featuresTopUpEnabled: e.featuresTopUpEnabled,
     }));
   }
 
@@ -128,6 +130,13 @@ export class EventService {
 
     await prisma.wristband.createMany({ data: records });
     return { count, eventId, uuids };
+  }
+
+  async updateEvent(
+    id: string,
+    data: { featuresPaymentsEnabled?: boolean; featuresTopUpEnabled?: boolean },
+  ) {
+    return await prisma.event.update({ where: { id }, data });
   }
 
   async updateStatus(id: string, status: 'DRAFT' | 'ACTIVE' | 'ENDED') {

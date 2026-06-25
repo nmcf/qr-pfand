@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { EventService } from './events.service';
-import { CreateEventSchema, GenerateCodesSchema, UpdateStatusSchema, TransactionQuerySchema, WristbandQuerySchema } from './events.schema';
+import { CreateEventSchema, GenerateCodesSchema, UpdateStatusSchema, UpdateEventSchema, TransactionQuerySchema, WristbandQuerySchema } from './events.schema';
 import { stringify } from 'csv-stringify';
 import { prisma } from '../../lib/prisma';
 
@@ -31,6 +31,16 @@ export default async function (fastify: FastifyInstance) {
     const { id } = request.params as { id: string };
     const body = GenerateCodesSchema.parse(request.body);
     return await eventService.generateWristbands(id, body.count);
+  });
+
+  fastify.patch('/:id', adminGuards, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const body = UpdateEventSchema.parse(request.body);
+    try {
+      return await eventService.updateEvent(id, body);
+    } catch (err: any) {
+      return reply.code(400).send({ error: err.message });
+    }
   });
 
   fastify.patch('/:id/status', adminGuards, async (request) => {
@@ -126,8 +136,13 @@ export default async function (fastify: FastifyInstance) {
       select: { refundName: true, refundIban: true, refundBic: true, cashBalance: true },
     });
 
+    const sanitize = (v: string) => {
+      if (/^[=+\-@]/.test(v)) return `\t${v}`;
+      return v;
+    };
+
     for (const row of refunds) {
-      csvStream.write([row.refundName || '', row.refundIban || '', row.refundBic || '', row.cashBalance.toString()]);
+      csvStream.write([sanitize(row.refundName || ''), sanitize(row.refundIban || ''), sanitize(row.refundBic || ''), row.cashBalance.toString()]);
     }
     csvStream.end();
   });

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { markRefunded } from '../api/wristbands';
-import { fetchAllEvents, createEvent, createUser, updateEventStatus } from '../api/events';
+import { fetchAllEvents, createEvent, createUser, updateEventStatus, updateEventFeatures } from '../api/events';
 import type { EventRow } from '../api/events';
 import { fetchVendors } from '../api/vendors';
 import type { VendorRow } from '../api/vendors';
@@ -59,6 +59,7 @@ export default function AdminPanel() {
   const [vendorSuccess, setVendorSuccess] = useState<string | null>(null);
 
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
+  const [showCreateVendor, setShowCreateVendor] = useState(false);
   const [vendorFilterEventId, setVendorFilterEventId] = useState('');
   const [vendorPage, setVendorPage] = useState(1);
   const [paginatedVendors, setPaginatedVendors] = useState<{ rows: VendorRow[]; total: number; page: number; pageSize: number } | null>(null);
@@ -190,6 +191,7 @@ export default function AdminPanel() {
       setVendorPassword('');
       setVendorEventId('');
       setVendorSuccess(`Vendor "${vendorName}" created successfully`);
+      setShowCreateVendor(false);
       await fetchPaginatedVendors();
     } catch (err: any) {
       setVendorError(err?.response?.data?.error || err.message);
@@ -292,6 +294,41 @@ export default function AdminPanel() {
                     </select>
                   </div>
                 </div>
+                <div style={{ marginTop: '0.75rem', display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>Features:</span>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={currentEvent.featuresPaymentsEnabled}
+                      onChange={async (e) => {
+                        const checked = e.target.checked;
+                        try {
+                          await updateEventFeatures(token!, eventId, { featuresPaymentsEnabled: checked });
+                          loadEvents();
+                        } catch (err: any) {
+                          setError(err?.response?.data?.error || err.message);
+                        }
+                      }}
+                    />
+                    Payments / Vendor Debit
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={currentEvent.featuresTopUpEnabled}
+                      onChange={async (e) => {
+                        const checked = e.target.checked;
+                        try {
+                          await updateEventFeatures(token!, eventId, { featuresTopUpEnabled: checked });
+                          loadEvents();
+                        } catch (err: any) {
+                          setError(err?.response?.data?.error || err.message);
+                        }
+                      }}
+                    />
+                    Customer Top-Up
+                  </label>
+                </div>
               </div>
             );
           })()}
@@ -382,7 +419,12 @@ export default function AdminPanel() {
 
       {tab === 'vendors' && !eventId && !selectedVendorId && (
         <>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.75rem' }}>Vendors</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>Vendors ({paginatedVendors?.total ?? '...'})</h2>
+            <button className="staff-btn staff-btn-primary" onClick={() => { setShowCreateVendor(true); setVendorError(null); setVendorSuccess(null); }}>
+              + New Vendor
+            </button>
+          </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
             <div style={{ flex: 1, minWidth: 200 }}>
@@ -399,6 +441,45 @@ export default function AdminPanel() {
               </select>
             </div>
           </div>
+
+          {showCreateVendor && vendorSuccess && (
+            <div className="staff-card" style={{ borderColor: 'var(--success)', marginBottom: '1rem' }}>
+              <p style={{ color: 'var(--success)' }}>{vendorSuccess}</p>
+            </div>
+          )}
+
+          {showCreateVendor && vendorError && (
+            <div className="staff-card" style={{ borderColor: 'var(--staff-error)', marginBottom: '1rem' }}>
+              <p style={{ color: 'var(--staff-error)' }}>{vendorError}</p>
+            </div>
+          )}
+
+          {showCreateVendor && (
+            <div className="staff-card" style={{ marginBottom: '1rem' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.75rem' }}>Create Vendor</h3>
+              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Vendor Name</label>
+              <input value={vendorName} onChange={e => setVendorName(e.target.value)} placeholder="Vendor name" style={{ width: '100%', marginBottom: '0.75rem' }} />
+              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Email</label>
+              <input type="email" value={vendorEmail} onChange={e => setVendorEmail(e.target.value)} placeholder="vendor@example.com" style={{ width: '100%', marginBottom: '0.75rem' }} />
+              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Password</label>
+              <input type="password" value={vendorPassword} onChange={e => setVendorPassword(e.target.value)} placeholder="Min 6 characters" style={{ width: '100%', marginBottom: '0.75rem' }} />
+              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Assigned Event (optional)</label>
+              <select value={vendorEventId} onChange={e => setVendorEventId(e.target.value)} style={{ width: '100%', marginBottom: '1rem' }}>
+                <option value="">No event</option>
+                {events.map((evt) => (
+                  <option key={evt.id} value={evt.id}>{evt.name}</option>
+                ))}
+              </select>
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <button className="staff-btn staff-btn-primary" disabled={creatingVendor || !vendorName.trim() || !vendorEmail.trim() || !vendorPassword.trim()} onClick={handleCreateVendor}>
+                  {creatingVendor ? 'Creating...' : 'Create Vendor'}
+                </button>
+                <button className="staff-btn staff-btn-secondary" onClick={() => { setShowCreateVendor(false); setVendorError(null); setVendorSuccess(null); }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
 
           {vendorsLoading && <p style={{ color: 'var(--text-secondary)' }}>Loading vendors...</p>}
 
@@ -463,37 +544,6 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {vendorSuccess && (
-            <div className="staff-card" style={{ borderColor: 'var(--success)', marginBottom: '1rem' }}>
-              <p style={{ color: 'var(--success)' }}>{vendorSuccess}</p>
-            </div>
-          )}
-
-          {vendorError && (
-            <div className="staff-card" style={{ borderColor: 'var(--staff-error)', marginBottom: '1rem' }}>
-              <p style={{ color: 'var(--staff-error)' }}>{vendorError}</p>
-            </div>
-          )}
-
-          <div className="staff-card">
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.75rem' }}>Create Vendor</h3>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Vendor Name</label>
-            <input value={vendorName} onChange={e => setVendorName(e.target.value)} placeholder="Vendor name" style={{ width: '100%', marginBottom: '0.75rem' }} />
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Email</label>
-            <input type="email" value={vendorEmail} onChange={e => setVendorEmail(e.target.value)} placeholder="vendor@example.com" style={{ width: '100%', marginBottom: '0.75rem' }} />
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Password</label>
-            <input type="password" value={vendorPassword} onChange={e => setVendorPassword(e.target.value)} placeholder="Min 6 characters" style={{ width: '100%', marginBottom: '0.75rem' }} />
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Assigned Event (optional)</label>
-            <select value={vendorEventId} onChange={e => setVendorEventId(e.target.value)} style={{ width: '100%', marginBottom: '1rem' }}>
-              <option value="">No event</option>
-              {events.map((evt) => (
-                <option key={evt.id} value={evt.id}>{evt.name}</option>
-              ))}
-            </select>
-            <button className="staff-btn staff-btn-primary" disabled={creatingVendor || !vendorName.trim() || !vendorEmail.trim() || !vendorPassword.trim()} onClick={handleCreateVendor}>
-              {creatingVendor ? 'Creating...' : 'Create Vendor'}
-            </button>
-          </div>
         </>
       )}
 

@@ -117,13 +117,14 @@
   border: 2px dashed var(--staff-border);
   border-radius: var(--staff-radius);
   overflow: hidden;
+  background: #000;
 }
 
 .staff-scanner-area video {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .staff-scanner-area img[alt="Camera scanner"] {

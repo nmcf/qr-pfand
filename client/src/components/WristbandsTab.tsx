@@ -47,8 +47,8 @@ export default function WristbandsTab({ eventId, token, onBalanceChanged }: Prop
         search: debouncedSearch || undefined,
       });
       setData(result);
-    } catch {
-      /* ignore */
+    } catch (e) {
+      console.error('Failed to fetch wristbands:', e);
     }
     setLoading(false);
   }, [token, eventId, page, pageSize, debouncedSearch]);
@@ -69,8 +69,8 @@ export default function WristbandsTab({ eventId, token, onBalanceChanged }: Prop
       setGeneratedUuids(result.uuids);
       fetchData();
       onBalanceChanged?.();
-    } catch {
-      /* ignore */
+    } catch (e) {
+      console.error('Failed to generate wristbands:', e);
     }
     setGenerating(false);
   };
@@ -125,7 +125,7 @@ export default function WristbandsTab({ eventId, token, onBalanceChanged }: Prop
                         <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace', fontSize: '0.75rem' }}>
                           <span
                             style={{ cursor: 'pointer', userSelect: 'all' }}
-                            onClick={() => navigator.clipboard.writeText(row.uuid)}
+                            onClick={() => navigator.clipboard.writeText(row.uuid).catch(() => {})}
                             title="Click to copy UUID"
                           >
                             {row.uuid}
@@ -223,7 +223,7 @@ export default function WristbandsTab({ eventId, token, onBalanceChanged }: Prop
                       borderRadius: '4px',
                       userSelect: 'all',
                     }}
-                    onClick={() => navigator.clipboard.writeText(uuid)}
+                    onClick={() => navigator.clipboard.writeText(uuid).catch(() => {})}
                     title="Click to copy"
                   >
                     {uuid}

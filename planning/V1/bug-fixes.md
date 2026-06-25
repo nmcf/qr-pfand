@@ -143,3 +143,145 @@ When testing from a smartphone over a local Wi-Fi IP (e.g. `192.168.x.x`), the S
 - Confirm a credit transaction succeeds — the UUID state pipeline fires identically to a camera scan.
 - In `/staff/admin`, use the Mock Transactions widget to credit and debit a wristband without leaving the browser.
 - Confirm that a non-ADMIN token (OPERATOR) calling the credit/debit endpoints via curl receives a 403.
+
+---
+
+## 4. Remaining Code Quality Observations
+
+### 4A. CustomerPortal Polls Backend Every 5 Seconds
+
+#### Description
+`CustomerPortal.tsx` line 39 uses `refetchInterval: 5000` in its `useQuery` call, which polls `GET /api/codes/:uuid` every 5 seconds — even when the user is idle on the dashboard. This creates unnecessary server load.
+
+#### Root Cause
+- The 5-second interval was originally intended to pick up balance changes after a Stripe redirect-back (`?payment=success`), but the component remounts fresh on redirect anyway, so constant polling is not needed.
+- After a mock-checkout redirect, the `?payment=success` param triggers a 5-second toast message — data is already current from the fresh mount.
+
+#### Technical Action Plan
+
+##### `client/src/components/CustomerPortal.tsx`
+- Remove `refetchInterval` entirely from the `useQuery` call.
+- Add a `useEffect` that, when `paymentOutcome === 'success'`, calls `refetch()` once after a short delay (to let the DB transaction complete).
+- Keep the existing payment-message display logic unchanged.
+
+#### Verification
+- Open the CustomerPortal for an active wristband, observe network tab — no repeated `/api/codes/:uuid` calls while idle.
+- Complete a mock-checkout payment, verify the balance updates after redirect-back.
+
+---
+
+### 4B. ProtectedRoute Silently Redirects on Role Mismatch
+
+#### Description
+`ProtectedRoute.tsx` redirects to `/staff/login` for both unauthenticated users and role-mismatch cases, with no visible explanation. A VENDOR who navigates to `/staff/admin` sees a blank login screen with no error message.
+
+#### Root Cause
+- Line 18 (`return <Navigate to="/staff/login" replace />`) does not distinguish between "not logged in" and "wrong role."
+- The login page (`StaffLogin.tsx`) has no mechanism to read or display a redirect reason.
+
+#### Technical Action Plan
+
+##### `client/src/components/ProtectedRoute.tsx`
+- When the user is authenticated but lacks the required role, pass state to the Navigate: `<Navigate to="/staff/login" state={{ error: 'unauthorized_role' }} replace />`.
+
+##### `client/src/components/StaffLogin.tsx`
+- Use `useLocation()` to read `location.state?.error`.
+- If the value is `'unauthorized_role'`, display a dismissable banner: "You do not have permission to access that page. Log in with an account that has the required role."
+
+#### Verification
+- Log in as VENDOR, manually navigate to `/staff/admin` — the login page appears with the unauthorized banner.
+- Log in as ADMIN, navigate to `/staff/admin` — no redirect, panel loads normally.
+- Visit `/staff/login` directly with no state — no banner appears.
+
+---
+
+### 4C. Transaction Model Lacks Direct `eventId` Column
+
+#### Description
+Every transaction query that filters by event must join through `Transaction.wristband → Wristband.eventId`, adding unnecessary complexity and a table scan. The `Transaction` model has no `eventId` column, so queries like:
+
+```typescript
+// EventService — requires join through wristband
+where: { wristband: { eventId } }
+
+// VendorService — requires join through wristband
+where: { wristband: { eventId: { in: eventIds } } }
+```
+
+Adding a direct `eventId` on `Transaction` simplifies these to flat column filters and avoids the join.
+
+#### Root Cause
+- The schema was designed without denormalising `eventId` onto `Transaction`, assuming the wristband relationship would always be sufficient.
+- As transaction volumes grow, the join (especially in vendor queries that filter across multiple event IDs) becomes an unnecessary overhead.
+
+#### Technical Action Plan
+
+##### `server/prisma/schema.prisma`
+- Add an `eventId String @db.Uuid` column to the `Transaction` model.
+- Add an index on `eventId` for query performance.
+- Relation: `event Event @relation(fields: [eventId], references: [id])` (optional, for Prisma's generated query helpers).
+
+##### Migration
+- Generate a Prisma migration with `npx prisma migrate dev --name add-event-id-to-transactions`.
+- Write a one-time backfill in the migration SQL (or a seed script) to populate existing rows:
+  ```sql
+  UPDATE "Transaction" SET "eventId" = (
+    SELECT "eventId" FROM "Wristband" WHERE "Wristband"."uuid" = "Transaction"."wristbandUuid"
+  );
+  ```
+
+##### Transaction Creation Sites (5 locations)
+Each site already has access to `eventId` through the wristband being operated on:
+
+| Location | Method | How to get eventId |
+|---|---|---|
+| `wristbands.service.ts` | `debitPurchase` | `wristband.eventId` (already fetched) |
+| `wristbands.service.ts` | `creditPfand` | `wristband.eventId` (already fetched) |
+| `wristbands.service.ts` | `markRefunded` | `wristband.eventId` (already fetched) |
+| `payments.service.ts` | `confirmSandboxIntent` | `wristband.eventId` (already fetched) |
+| `webhooks.routes.ts` | Stripe webhook | `wristband.eventId` (already fetched) |
+
+For each, add `eventId: wristband.eventId` to the `prisma.transaction.create(...)` call.
+
+##### Query Simplification
+
+**`events.service.ts` `getEventTransactions`:**
+```typescript
+// Before:
+where: { wristband: { eventId } }
+
+// After:
+where: { eventId }
+```
+
+**`vendors.service.ts` `getVendorTransactions`:**
+```typescript
+// Before:
+where: { wristband: { eventId: { in: eventIds } } }
+
+// After:
+where: { eventId: { in: eventIds } }
+```
+
+This also removes the need for the `include: { wristband: { select: { event: ... } } }` — the event name can be fetched via the direct `event` relation.
+
+##### Verification
+- Run the migration, backfill, and confirm all existing transactions get an `eventId`.
+- Run the existing test suite — all tests must pass without modification (the API shape is unchanged).
+- Hit `GET /events/:id/transactions` — confirm the same rows are returned.
+- Hit `GET /vendors/:vendorId/transactions` — confirm the same rows are returned.
+
+---
+
+### 4D. Test Suite: Run and Verify
+
+#### Description
+Three test files exist under `server/src/tests/` — `auth.test.ts`, `wristbands.test.ts`, and `concurrency.test.ts` — but there is no documented procedure to run them, and their current pass/fail status is unknown.
+
+#### Technical Action Plan
+- Run `pnpm --filter server test` (equiv. `cd server && npx vitest run`).
+- Fix any test failures or environment setup issues.
+- If tests pass, document the command and expected behaviour.
+
+#### Verification
+- All 5+ test cases pass with zero failures.

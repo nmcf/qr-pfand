@@ -125,26 +125,51 @@ export default function VendorDetail({ vendorId, token, onBack }: Props) {
               <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>
                 Event Assignments
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.375rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {events.map(evt => (
                   <label
                     key={evt.id}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '0.375rem',
+                      justifyContent: 'space-between',
                       fontSize: '0.8125rem',
                       cursor: 'pointer',
-                      padding: '0.25rem 0',
+                      padding: '0.375rem 0',
+                      borderBottom: '1px solid var(--border-color)',
                     }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={selectedEventIds.has(evt.id)}
-                      onChange={() => handleToggleEvent(evt.id)}
-                      disabled={saving}
-                    />
                     {evt.name}
+                    <span
+                      role="switch"
+                      aria-checked={selectedEventIds.has(evt.id)}
+                      onClick={() => !saving && handleToggleEvent(evt.id)}
+                      style={{
+                        position: 'relative',
+                        display: 'inline-block',
+                        width: '36px',
+                        height: '20px',
+                        backgroundColor: selectedEventIds.has(evt.id) ? 'var(--staff-accent)' : '#555',
+                        borderRadius: '10px',
+                        transition: 'background-color 0.2s',
+                        cursor: saving ? 'not-allowed' : 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '2px',
+                          left: selectedEventIds.has(evt.id) ? '18px' : '2px',
+                          width: '16px',
+                          height: '16px',
+                          backgroundColor: '#fff',
+                          borderRadius: '50%',
+                          transition: 'left 0.2s',
+                          boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
+                        }}
+                      />
+                    </span>
                   </label>
                 ))}
               </div>
