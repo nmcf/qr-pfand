@@ -36,6 +36,7 @@ enum TransactionType {
   CASH_DEBIT
   PFAND_DEBIT
   TOPUP
+  TOPUP_REVERSAL
   REFUND_PAYOUT
 }
 

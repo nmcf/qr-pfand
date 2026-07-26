@@ -1,10 +1,7 @@
 import Stripe from 'stripe';
 import { FastifyInstance } from 'fastify';
-import { prisma } from '../../lib/prisma';
-import { Prisma } from '@prisma/client';
-
-const { Decimal } = Prisma;
 import { getStripe } from '../../lib/stripe';
+import { processStripeEvent } from './webhooks.service';
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 
@@ -27,55 +24,17 @@ export default async function (fastify: FastifyInstance) {
       let event: Stripe.Event;
       try {
         event = stripe.webhooks.constructEvent(request.body as Buffer, signature, webhookSecret);
-      } catch (err) {
+      } catch {
         return reply.code(400).send({ error: 'INVALID_SIGNATURE' });
       }
 
-      if (event.type === 'payment_intent.succeeded') {
-        const paymentIntent = event.data.object as Stripe.PaymentIntent;
-        const wristbandUuid = paymentIntent.metadata?.wristbandUuid;
-        const payerEmail =
-          paymentIntent.metadata?.email || paymentIntent.receipt_email || undefined;
-        const amount = new Decimal(paymentIntent.amount).div(100);
-
-        if (!wristbandUuid) return reply.code(200).send({ status: 'ignored' });
-
-        await prisma.$transaction(async (tx) => {
-          const [wristband] = await tx.$queryRaw<any[]>`
-            SELECT * FROM "Wristband" WHERE "uuid" = ${wristbandUuid}::uuid FOR UPDATE
-          `;
-          if (!wristband) throw new Error('WRISTBAND_NOT_FOUND');
-
-          const event = await tx.event.findUnique({ where: { id: wristband.eventId } });
-          if (!event) throw new Error('EVENT_NOT_FOUND');
-          if (event.status !== 'ACTIVE') throw new Error('EVENT_NOT_ACTIVE');
-          if (!event.featuresTopUpEnabled) throw new Error('TOPUP_DISABLED');
-
-          const existing = await tx.transaction.findFirst({
-            where: { paymentReference: paymentIntent.id },
-          });
-          if (existing) return;
-
-          await tx.wristband.update({
-            where: { uuid: wristbandUuid },
-            data: {
-              cashBalance: { increment: amount },
-              // Bind the ownership email on the first top-up only; never overwrite
-              // it, so a later top-up can't change the email used to authorise a refund.
-              ...(wristband.email || !payerEmail ? {} : { email: payerEmail }),
-            },
-          });
-
-          await tx.transaction.create({
-            data: {
-              wristbandUuid,
-              eventId: wristband.eventId,
-              type: 'TOPUP',
-              amount,
-              paymentReference: paymentIntent.id,
-            },
-          });
-        });
+      try {
+        await processStripeEvent(event);
+      } catch (err) {
+        // Signature was valid but processing failed (e.g. a transient DB error, or
+        // an ineligible target). Return 500 so Stripe retries the delivery.
+        request.log.error(err, 'stripe webhook processing failed');
+        return reply.code(500).send({ error: 'WEBHOOK_PROCESSING_FAILED' });
       }
 
       return reply.code(200).send({ status: 'ok' });
