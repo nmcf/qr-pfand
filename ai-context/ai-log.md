@@ -6,6 +6,13 @@ Format: `## YYYY-MM-DD — title (PR #)` then a few bullets.
 
 ---
 
+## 2026-07-26 — Sandbox top-up fix + manual testing guide
+
+- Wrote `planning/testing.md` — step-by-step manual test of every feature (dev mode vs compose), verified end-to-end against a fresh stack.
+- **Fix:** the sandbox `/payments/mock/confirm` required VENDOR/ADMIN auth, but `MockCheckout` (the customer) sends no token — so the browser top-up 401'd. It represents the customer completing payment, so it's no longer staff-authenticated (still non-production only; production uses real Stripe + the webhook). Verified: dev-mode top-up now credits cash with no token.
+- **DX:** `server` `dev` script now loads `server/.env` via `tsx --env-file=.env`, so `pnpm --filter qr-pfand-server dev` is self-contained (sandbox on, DB + JWT from the file).
+- Note: the Docker Compose stack runs `NODE_ENV=production`, so the sandbox is off there — test customer top-up in dev mode (documented in the guide).
+
 ## 2026-07-26 — Stripe refund/dispute reconciliation + dev backlog (PR #4, merged)
 
 - Expanded `planning/tasks.md` into a prioritised "Next development" backlog (P0 money-correctness → P2 hardening) from the 2026-07-26 review.
