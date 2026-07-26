@@ -15,7 +15,13 @@ const MAX_ITEMS = 50;
 const LONG_PRESS_DELAY = 500;
 const REPEAT_INTERVAL = 150;
 
-export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSuccess, onCancel, onLockout }: Props) {
+export default function PfandCounter({
+  wristbandUuid,
+  pfandValuePerItem,
+  onSuccess,
+  onCancel,
+  onLockout,
+}: Props) {
   const { token } = useAuth();
   const [quantity, setQuantity] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,8 +29,8 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
   const delayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeatTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const increment = () => setQuantity(prev => Math.min(prev + 1, MAX_ITEMS));
-  const decrement = () => setQuantity(prev => Math.max(prev - 1, 0));
+  const increment = () => setQuantity((prev) => Math.min(prev + 1, MAX_ITEMS));
+  const decrement = () => setQuantity((prev) => Math.max(prev - 1, 0));
 
   const canIncrement = quantity < MAX_ITEMS && !isSubmitting;
   const canDecrement = quantity > 0 && !isSubmitting;
@@ -75,8 +81,18 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
 
   return (
     <div className="staff-card" style={{ textAlign: 'center' }}>
-      <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>Pfand Return Counter</h2>
-      <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1.5rem', wordBreak: 'break-all', fontFamily: 'monospace' }}>
+      <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+        Pfand Return Counter
+      </h2>
+      <p
+        style={{
+          fontSize: '0.875rem',
+          color: 'var(--text-secondary)',
+          marginBottom: '1.5rem',
+          wordBreak: 'break-all',
+          fontFamily: 'monospace',
+        }}
+      >
         {wristbandUuid}
       </p>
 
@@ -102,7 +118,9 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
           onMouseDown={() => startLongPress(increment, () => quantity < MAX_ITEMS && !isSubmitting)}
           onMouseUp={stopLongPress}
           onMouseLeave={stopLongPress}
-          onTouchStart={() => startLongPress(increment, () => quantity < MAX_ITEMS && !isSubmitting)}
+          onTouchStart={() =>
+            startLongPress(increment, () => quantity < MAX_ITEMS && !isSubmitting)
+          }
           onTouchEnd={stopLongPress}
           style={{ fontSize: '2rem', padding: '1rem 1.5rem', minWidth: 80 }}
         >
@@ -111,7 +129,8 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
       </div>
 
       <p className="pfand-counter-projection">
-        {quantity} {quantity === 1 ? 'Item' : 'Items'} &times; €{Number(pfandValuePerItem).toFixed(2)} = +€{projected.toFixed(2)} Credit
+        {quantity} {quantity === 1 ? 'Item' : 'Items'} &times; €
+        {Number(pfandValuePerItem).toFixed(2)} = +€{projected.toFixed(2)} Credit
       </p>
 
       <button
@@ -125,15 +144,13 @@ export default function PfandCounter({ wristbandUuid, pfandValuePerItem, onSucce
         disabled={!canSubmit}
         onClick={handleConfirm}
       >
-        {isSubmitting ? (
-          <span>⏳ Processing…</span>
-        ) : (
-          <span>✅ Confirm & Credit Wristband</span>
-        )}
+        {isSubmitting ? <span>⏳ Processing…</span> : <span>✅ Confirm & Credit Wristband</span>}
       </button>
 
       {error && error !== 'VENDOR_NOT_ACTIVE' && (
-        <p style={{ color: 'var(--staff-error)', marginTop: '0.75rem', fontSize: '0.875rem' }}>{error}</p>
+        <p style={{ color: 'var(--staff-error)', marginTop: '0.75rem', fontSize: '0.875rem' }}>
+          {error}
+        </p>
       )}
 
       {!isSubmitting && (

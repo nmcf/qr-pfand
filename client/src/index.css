@@ -103,7 +103,8 @@ button:disabled {
   background: var(--accent-hover);
 }
 
-input, select {
+input,
+select {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
@@ -181,5 +182,7 @@ input:focus {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }

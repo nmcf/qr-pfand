@@ -63,7 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ ...state, login, logout, purgeSession, isAuthenticated: !!state.token }}>
+    <AuthContext.Provider
+      value={{ ...state, login, logout, purgeSession, isAuthenticated: !!state.token }}
+    >
       {children}
     </AuthContext.Provider>
   );

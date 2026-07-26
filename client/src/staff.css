@@ -48,7 +48,9 @@
   border: 2px solid transparent;
   border-radius: var(--staff-radius);
   cursor: pointer;
-  transition: background 0.1s, transform 0.1s;
+  transition:
+    background 0.1s,
+    transform 0.1s;
   min-width: 120px;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -127,7 +129,7 @@
   object-fit: contain;
 }
 
-.staff-scanner-area img[alt="Camera scanner"] {
+.staff-scanner-area img[alt='Camera scanner'] {
   width: 100%;
   display: block;
 }

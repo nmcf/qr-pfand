@@ -1,13 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
-import { fetchVendor, updateVendor } from '../api/vendors';
-import { fetchAllEvents } from '../api/events';
-import type { VendorDetail as VendorDetailType } from '../api/vendors';
-import type { EventRow } from '../api/events';
+import { useState } from 'react';
+import { useVendor, useEvents, useUpdateVendor, apiErrorMessage } from '../api/adminHooks';
 import VendorTransactionLedger from './VendorTransactionLedger';
 
 interface Props {
   vendorId: string;
-  token: string;
   onBack: () => void;
 }
 
@@ -17,78 +13,52 @@ const statusOptions: { value: string; label: string }[] = [
   { value: 'PENDING', label: 'PENDING' },
 ];
 
-export default function VendorDetail({ vendorId, token, onBack }: Props) {
-  const [vendor, setVendor] = useState<VendorDetailType | null>(null);
-  const [events, setEvents] = useState<EventRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export default function VendorDetail({ vendorId, onBack }: Props) {
+  const { data: vendor, isLoading, error: loadError } = useVendor(vendorId);
+  const { data: events = [] } = useEvents();
+  const updateVendor = useUpdateVendor(vendorId);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [v, e] = await Promise.all([
-        fetchVendor(token, vendorId),
-        fetchAllEvents(token),
-      ]);
-      setVendor(v);
-      setEvents(e);
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err.message);
-    }
-    setLoading(false);
-  }, [token, vendorId]);
+  const saving = updateVendor.isPending;
+  const errorText =
+    (updateVendor.error && apiErrorMessage(updateVendor.error)) ||
+    (loadError && apiErrorMessage(loadError)) ||
+    null;
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const selectedEventIds = new Set(vendor?.events.map((e) => e.id) ?? []);
 
-  const selectedEventIds = new Set(vendor?.events.map(e => e.id) ?? []);
-
-  const handleToggleEvent = async (eventId: string) => {
+  const handleToggleEvent = (eventId: string) => {
     if (!vendor) return;
     const next = selectedEventIds.has(eventId)
-      ? vendor.events.filter(e => e.id !== eventId).map(e => e.id)
-      : [...vendor.events.map(e => e.id), eventId];
-    setSaving(true);
-    setError(null);
+      ? vendor.events.filter((e) => e.id !== eventId).map((e) => e.id)
+      : [...vendor.events.map((e) => e.id), eventId];
     setSuccess(null);
-    try {
-      const updated = await updateVendor(token, vendorId, { eventIds: next });
-      setVendor(updated);
-      setSuccess('Event assignments updated');
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err.message);
-    }
-    setSaving(false);
+    updateVendor.mutate(
+      { eventIds: next },
+      { onSuccess: () => setSuccess('Event assignments updated') }
+    );
   };
 
-  const handleStatusChange = async (status: string) => {
-    if (!vendor) return;
-    setSaving(true);
-    setError(null);
+  const handleStatusChange = (status: string) => {
     setSuccess(null);
-    try {
-      const updated = await updateVendor(token, vendorId, { status });
-      setVendor(updated);
-      setSuccess(`Status changed to ${status}`);
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err.message);
-    }
-    setSaving(false);
+    updateVendor.mutate({ status }, { onSuccess: () => setSuccess(`Status changed to ${status}`) });
   };
 
-  if (loading) {
-    return <p style={{ color: 'var(--text-secondary)', padding: '2rem' }}>Loading vendor details…</p>;
+  if (isLoading) {
+    return (
+      <p style={{ color: 'var(--text-secondary)', padding: '2rem' }}>Loading vendor details…</p>
+    );
   }
 
   if (!vendor) {
     return (
       <div className="staff-card">
-        <p style={{ color: 'var(--staff-error)' }}>{error || 'Vendor not found'}</p>
-        <button className="staff-btn staff-btn-secondary" onClick={onBack} style={{ marginTop: '1rem' }}>
+        <p style={{ color: 'var(--staff-error)' }}>{errorText || 'Vendor not found'}</p>
+        <button
+          className="staff-btn staff-btn-secondary"
+          onClick={onBack}
+          style={{ marginTop: '1rem' }}
+        >
           &larr; Back to Vendors
         </button>
       </div>
@@ -97,36 +67,64 @@ export default function VendorDetail({ vendorId, token, onBack }: Props) {
 
   return (
     <div>
-      <button className="staff-btn staff-btn-secondary" onClick={onBack} style={{ marginBottom: '1rem' }}>
+      <button
+        className="staff-btn staff-btn-secondary"
+        onClick={onBack}
+        style={{ marginBottom: '1rem' }}
+      >
         &larr; Back to Vendors
       </button>
 
       <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 33%', maxWidth: '33%' }}>
           <div className="staff-card">
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.25rem' }}>{vendor.name}</h2>
-            <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>{vendor.email}</p>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.25rem' }}>
+              {vendor.name}
+            </h2>
+            <p
+              style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}
+            >
+              {vendor.email}
+            </p>
 
             <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.75rem', marginBottom: '0.25rem' }}>Status</label>
+              <label
+                style={{
+                  display: 'block',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.75rem',
+                  marginBottom: '0.25rem',
+                }}
+              >
+                Status
+              </label>
               <select
                 value={vendor.status}
-                onChange={e => handleStatusChange(e.target.value)}
+                onChange={(e) => handleStatusChange(e.target.value)}
                 disabled={saving}
                 style={{ width: '100%' }}
               >
-                {statusOptions.map(o => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
+                {statusOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>
+              <label
+                style={{
+                  display: 'block',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.75rem',
+                  marginBottom: '0.5rem',
+                }}
+              >
                 Event Assignments
               </label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {events.map(evt => (
+                {events.map((evt) => (
                   <label
                     key={evt.id}
                     style={{
@@ -142,14 +140,24 @@ export default function VendorDetail({ vendorId, token, onBack }: Props) {
                     {evt.name}
                     <span
                       role="switch"
+                      tabIndex={saving ? -1 : 0}
                       aria-checked={selectedEventIds.has(evt.id)}
+                      aria-label={`Toggle ${evt.name}`}
                       onClick={() => !saving && handleToggleEvent(evt.id)}
+                      onKeyDown={(e) => {
+                        if (!saving && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          handleToggleEvent(evt.id);
+                        }
+                      }}
                       style={{
                         position: 'relative',
                         display: 'inline-block',
                         width: '36px',
                         height: '20px',
-                        backgroundColor: selectedEventIds.has(evt.id) ? 'var(--staff-accent)' : '#555',
+                        backgroundColor: selectedEventIds.has(evt.id)
+                          ? 'var(--staff-accent)'
+                          : '#555',
                         borderRadius: '10px',
                         transition: 'background-color 0.2s',
                         cursor: saving ? 'not-allowed' : 'pointer',
@@ -175,20 +183,34 @@ export default function VendorDetail({ vendorId, token, onBack }: Props) {
               </div>
             </div>
 
-            {saving && <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.75rem' }}>Saving…</p>}
+            {saving && (
+              <p
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--text-secondary)',
+                  marginTop: '0.75rem',
+                }}
+              >
+                Saving…
+              </p>
+            )}
 
-            {error && (
-              <p style={{ fontSize: '0.75rem', color: 'var(--staff-error)', marginTop: '0.75rem' }}>{error}</p>
+            {errorText && (
+              <p style={{ fontSize: '0.75rem', color: 'var(--staff-error)', marginTop: '0.75rem' }}>
+                {errorText}
+              </p>
             )}
 
             {success && (
-              <p style={{ fontSize: '0.75rem', color: 'var(--success)', marginTop: '0.75rem' }}>{success}</p>
+              <p style={{ fontSize: '0.75rem', color: 'var(--success)', marginTop: '0.75rem' }}>
+                {success}
+              </p>
             )}
           </div>
         </div>
 
         <div style={{ flex: '2 1 67%', minWidth: 0 }}>
-          <VendorTransactionLedger vendorId={vendorId} token={token} />
+          <VendorTransactionLedger vendorId={vendorId} />
         </div>
       </div>
     </div>

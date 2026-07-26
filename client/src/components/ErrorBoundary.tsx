@@ -22,21 +22,21 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '100vh',
-          background: '#000',
-          color: '#fff',
-          fontFamily: 'system-ui, sans-serif',
-          gap: '24px',
-          padding: '24px',
-        }}>
-          <h1 style={{ fontSize: '28px', margin: 0, textAlign: 'center' }}>
-            Something went wrong
-          </h1>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: '100vh',
+            background: '#000',
+            color: '#fff',
+            fontFamily: 'system-ui, sans-serif',
+            gap: '24px',
+            padding: '24px',
+          }}
+        >
+          <h1 style={{ fontSize: '28px', margin: 0, textAlign: 'center' }}>Something went wrong</h1>
           <p style={{ fontSize: '16px', color: '#9ca3af', textAlign: 'center', margin: 0 }}>
             An unexpected error occurred. Please reload and try again.
           </p>

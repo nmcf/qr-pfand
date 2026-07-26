@@ -6,14 +6,23 @@ import axios from 'axios';
 const API_BASE = '/api';
 
 const labelStyle: React.CSSProperties = {
-  display: 'block', color: 'var(--text-secondary)', fontSize: '0.75rem',
-  marginBottom: '0.375rem', textTransform: 'uppercase', letterSpacing: '0.04em',
+  display: 'block',
+  color: 'var(--text-secondary)',
+  fontSize: '0.75rem',
+  marginBottom: '0.375rem',
+  textTransform: 'uppercase',
+  letterSpacing: '0.04em',
 };
 
 const inputStyle: React.CSSProperties = {
-  background: 'var(--bg-primary)', border: '1px solid var(--border-color)',
-  borderRadius: 'var(--radius-sm)', padding: '0.75rem 1rem',
-  color: 'var(--text-primary)', fontSize: '1rem', width: '100%', boxSizing: 'border-box',
+  background: 'var(--bg-primary)',
+  border: '1px solid var(--border-color)',
+  borderRadius: 'var(--radius-sm)',
+  padding: '0.75rem 1rem',
+  color: 'var(--text-primary)',
+  fontSize: '1rem',
+  width: '100%',
+  boxSizing: 'border-box',
 };
 
 export default function MockCheckout() {
@@ -63,10 +72,21 @@ export default function MockCheckout() {
 
   if (!intentId || !amount || !returnUrl) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <div className="card" style={{ textAlign: 'center', maxWidth: 420, padding: '2rem' }}>
           <p style={{ color: 'var(--error)', marginBottom: '1rem' }}>Invalid payment session.</p>
-          <a href="/" className="btn-primary" style={{ display: 'inline-block', padding: '0.75rem 1.5rem', textDecoration: 'none' }}>
+          <a
+            href="/"
+            className="btn-primary"
+            style={{ display: 'inline-block', padding: '0.75rem 1.5rem', textDecoration: 'none' }}
+          >
             Return to Dashboard
           </a>
         </div>
@@ -75,15 +95,28 @@ export default function MockCheckout() {
   }
 
   return (
-    <div style={{
-      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'var(--bg-primary)', padding: '1rem',
-    }}>
-      <form onSubmit={handleAuthorize} style={{
-        position: 'relative', width: '100%', maxWidth: 420,
-        background: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)',
-        padding: '2rem', boxShadow: '0 4px 24px rgba(0,0,0,0.35)',
-      }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'var(--bg-primary)',
+        padding: '1rem',
+      }}
+    >
+      <form
+        onSubmit={handleAuthorize}
+        style={{
+          position: 'relative',
+          width: '100%',
+          maxWidth: 420,
+          background: 'var(--bg-secondary)',
+          borderRadius: 'var(--radius-md)',
+          padding: '2rem',
+          boxShadow: '0 4px 24px rgba(0,0,0,0.35)',
+        }}
+      >
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.25rem' }}>
           Mock Payment
         </h2>
@@ -92,11 +125,18 @@ export default function MockCheckout() {
         </p>
 
         {processing && (
-          <div style={{
-            position: 'absolute', inset: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'rgba(0,0,0,0.55)', borderRadius: 'var(--radius-md)', zIndex: 10,
-          }}>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'rgba(0,0,0,0.55)',
+              borderRadius: 'var(--radius-md)',
+              zIndex: 10,
+            }}
+          >
             <div className="spinner" />
           </div>
         )}
@@ -104,8 +144,9 @@ export default function MockCheckout() {
         <label style={labelStyle}>Name on Card</label>
         <input
           type="text"
+          autoComplete="off"
           value={cardName}
-          onChange={e => setCardName(e.target.value)}
+          onChange={(e) => setCardName(e.target.value)}
           placeholder="Max Mustermann"
           disabled={processing}
           style={{ ...inputStyle, marginBottom: '1rem' }}
@@ -115,6 +156,7 @@ export default function MockCheckout() {
         <input
           type="text"
           inputMode="numeric"
+          autoComplete="off"
           value={cardNumber}
           onChange={handleCardNumberChange}
           placeholder="4242 4242 4242 4242"
@@ -129,6 +171,7 @@ export default function MockCheckout() {
             <input
               type="text"
               inputMode="numeric"
+              autoComplete="off"
               value={expiry}
               onChange={handleExpiryChange}
               placeholder="MM/YY"
@@ -142,6 +185,7 @@ export default function MockCheckout() {
             <input
               type="text"
               inputMode="numeric"
+              autoComplete="off"
               value={cvc}
               onChange={handleCvcChange}
               placeholder="123"
@@ -152,10 +196,18 @@ export default function MockCheckout() {
           </div>
         </div>
 
-        {error && <p style={{ color: 'var(--error)', fontSize: '0.875rem', marginBottom: '1rem' }}>{error}</p>}
+        {error && (
+          <p style={{ color: 'var(--error)', fontSize: '0.875rem', marginBottom: '1rem' }}>
+            {error}
+          </p>
+        )}
 
-        <button type="submit" className="btn-primary" style={{ width: '100%' }}
-                disabled={processing || !cardName || !cardNumber || !expiry || !cvc}>
+        <button
+          type="submit"
+          className="btn-primary"
+          style={{ width: '100%' }}
+          disabled={processing || !cardName || !cardNumber || !expiry || !cvc}
+        >
           {processing ? 'Authorizing...' : 'Authorize Mock Payment'}
         </button>
       </form>

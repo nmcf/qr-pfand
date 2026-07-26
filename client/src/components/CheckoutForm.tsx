@@ -9,6 +9,7 @@ interface Props {
 
 export default function CheckoutForm({ uuid, onSuccess, onCancel }: Props) {
   const [amount, setAmount] = useState('10');
+  const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +26,7 @@ export default function CheckoutForm({ uuid, onSuccess, onCancel }: Props) {
         return;
       }
 
-      const { url } = await createTopupIntent(uuid, parsedAmount);
+      const { url } = await createTopupIntent(uuid, parsedAmount, email.trim());
       onSuccess();
       window.location.href = url;
     } catch (err: any) {
@@ -35,11 +36,22 @@ export default function CheckoutForm({ uuid, onSuccess, onCancel }: Props) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <form
+      onSubmit={handleSubmit}
+      className="card"
+      style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+    >
       <h2 style={{ fontSize: '1.125rem', fontWeight: 600 }}>Top Up Balance</h2>
 
       <div>
-        <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>
+        <label
+          style={{
+            display: 'block',
+            color: 'var(--text-secondary)',
+            fontSize: '0.875rem',
+            marginBottom: '0.375rem',
+          }}
+        >
           Amount (&euro;)
         </label>
         <input
@@ -47,18 +59,52 @@ export default function CheckoutForm({ uuid, onSuccess, onCancel }: Props) {
           step="0.01"
           min="1"
           value={amount}
-          onChange={e => setAmount(e.target.value)}
+          onChange={(e) => setAmount(e.target.value)}
           disabled={loading}
         />
+      </div>
+
+      <div>
+        <label
+          style={{
+            display: 'block',
+            color: 'var(--text-secondary)',
+            fontSize: '0.875rem',
+            marginBottom: '0.375rem',
+          }}
+        >
+          Email
+        </label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+          required
+          disabled={loading}
+        />
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.375rem' }}>
+          Used to verify you if you request a refund of leftover cash after the event.
+        </p>
       </div>
 
       {error && <p style={{ color: 'var(--error)', fontSize: '0.875rem' }}>{error}</p>}
 
       <div style={{ display: 'flex', gap: '0.75rem' }}>
-        <button type="button" onClick={onCancel} style={{ flex: 1, background: 'var(--bg-secondary)', color: 'var(--text-primary)' }} disabled={loading}>
+        <button
+          type="button"
+          onClick={onCancel}
+          style={{ flex: 1, background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
+          disabled={loading}
+        >
           Cancel
         </button>
-        <button type="submit" className="btn-primary" style={{ flex: 1 }} disabled={loading || !amount}>
+        <button
+          type="submit"
+          className="btn-primary"
+          style={{ flex: 1 }}
+          disabled={loading || !amount || !email}
+        >
           {loading ? 'Redirecting...' : 'Pay'}
         </button>
       </div>

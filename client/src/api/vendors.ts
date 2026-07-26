@@ -55,44 +55,41 @@ export interface PaginatedVendorTransactions {
 
 export async function fetchVendors(
   token: string,
-  params: { page?: number; pageSize?: number; search?: string; eventId?: string },
+  params: { page?: number; pageSize?: number; search?: string; eventId?: string }
 ): Promise<PaginatedVendors> {
-  const { data } = await axios.get<PaginatedVendors>(
-    `${API_BASE}/vendors`,
-    { headers: { Authorization: `Bearer ${token}` }, params },
-  );
+  const { data } = await axios.get<PaginatedVendors>(`${API_BASE}/vendors`, {
+    headers: { Authorization: `Bearer ${token}` },
+    params,
+  });
   return data;
 }
 
 export async function fetchVendor(token: string, vendorId: string): Promise<VendorDetail> {
-  const { data } = await axios.get<VendorDetail>(
-    `${API_BASE}/vendors/${vendorId}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
+  const { data } = await axios.get<VendorDetail>(`${API_BASE}/vendors/${vendorId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   return data;
 }
 
 export async function updateVendor(
   token: string,
   vendorId: string,
-  payload: { status?: string; eventIds?: string[] },
+  payload: { status?: string; eventIds?: string[] }
 ): Promise<VendorDetail> {
-  const { data } = await axios.patch<VendorDetail>(
-    `${API_BASE}/vendors/${vendorId}`,
-    payload,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
+  const { data } = await axios.patch<VendorDetail>(`${API_BASE}/vendors/${vendorId}`, payload, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   return data;
 }
 
 export async function fetchVendorTransactions(
   token: string,
   vendorId: string,
-  params: { page?: number; pageSize?: number; search?: string },
+  params: { page?: number; pageSize?: number; search?: string }
 ): Promise<PaginatedVendorTransactions> {
   const { data } = await axios.get<PaginatedVendorTransactions>(
     `${API_BASE}/vendors/${vendorId}/transactions`,
-    { headers: { Authorization: `Bearer ${token}` }, params },
+    { headers: { Authorization: `Bearer ${token}` }, params }
   );
   return data;
 }

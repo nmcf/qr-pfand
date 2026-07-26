@@ -33,20 +33,47 @@ export default function StaffLogin() {
       <div className="staff-login-form">
         <h1>Staff Login</h1>
         {roleError && (
-          <div className="staff-card" style={{ borderColor: 'var(--staff-error)', marginBottom: '1rem', padding: '0.75rem' }}>
+          <div
+            className="staff-card"
+            style={{ borderColor: 'var(--staff-error)', marginBottom: '1rem', padding: '0.75rem' }}
+          >
             <p style={{ color: 'var(--staff-error)', fontSize: '0.875rem', margin: 0 }}>
-              You do not have permission to access that page. Log in with an account that has the required role.
+              You do not have permission to access that page. Log in with an account that has the
+              required role.
             </p>
           </div>
         )}
         <form className="card" onSubmit={handleSubmit}>
           <div>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Email</label>
+            <label
+              style={{
+                display: 'block',
+                color: 'var(--text-secondary)',
+                fontSize: '0.875rem',
+                marginBottom: '0.375rem',
+              }}
+            >
+              Email
+            </label>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>Password</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <label
+              style={{
+                display: 'block',
+                color: 'var(--text-secondary)',
+                fontSize: '0.875rem',
+                marginBottom: '0.375rem',
+              }}
+            >
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
           </div>
           {error && <p style={{ color: 'var(--error)', fontSize: '0.875rem' }}>{error}</p>}
           <button type="submit" className="staff-btn staff-btn-primary" disabled={loading}>
