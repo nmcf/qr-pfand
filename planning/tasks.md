@@ -57,19 +57,35 @@ Legend: ✅ done · 🔜 next · 🧭 optional/later
 
 ---
 
-## 🔜 Next — repository hygiene & documentation (this cleanup effort)
+## ✅ Repository hygiene & documentation (done)
 
-Full plan was in `review.md`, now frozen at `docs/history/code-review-remediation-2026-07.md`.
+Full plan frozen at `docs/history/code-review-remediation-2026-07.md`. Phases 1–4 shipped (PR #3): planning consolidated to `spec.md` + `tasks.md`; `ai-context/` added; README truthed-up; server seed/scripts tidied. Phase 5 (move `client/`+`server/` under `apps/`) is optional and **not planned unless requested**.
 
-- ✅ **Phase 1 — consolidate planning:** `spec.md` + `tasks.md` written; transcripts + stale docs moved to `docs/history/`; README de-staled (dropped the 39-issue list, status → this file, links repointed, tree updated).
-- ✅ **Phase 2 — `ai-context/`:** `ai-state.md`, `agents.md`, `ai-log.md` written.
-- ✅ **Phase 3 — README:** Technical Core Pillars refreshed (cash-only + email-verified refunds, PII at rest, one-command deploy); added a "Docs & context" section pointing at `planning/` + `ai-context/`.
-- ✅ **Phase 4 — server scripts:** `seed-admin`/`seed-event` consolidated into `server/prisma/seed.ts` (`prisma db seed` + `pnpm db:seed`); `seed-cash`/`seed-pfand` → `server/scripts/set-balance.ts`; dead `test-purchase.ts` deleted; `opencode.json` kept (agent-tool config, harmless).
-- 🧭 **Phase 5 — layout (optional):** move `client/`+`server/` under `apps/` per monorepo convention (touches workspace file, Dockerfiles, compose, CI). _Not planned unless requested._
+---
 
-## 🔜 Standing follow-ups (product / ops)
+## 🔜 Next development
 
-- 🔜 **PII lifecycle:** GDPR retention/deletion policy for refund bank details after payout; `PII_ENCRYPTION_KEY` rotation tooling (the `v1:` ciphertext prefix is the hook for a `v2:`).
-- 🔜 **Client test coverage:** grow beyond the starter suite (esp. `EventDetail`, `VendorsView`, `CustomerPortal`); optionally add a coverage upload (e.g. Codecov) to CI.
-- 🧭 **Customer comms:** `Wristband.email` is captured at top-up but unused — could power top-up receipts and "refund window open" notifications (a spec'd V1 intent not yet built).
-- 🧭 **Mobile QR scanner:** camera decode still unreliable on mobile browsers; revisit (e.g. native `BarcodeDetector` + ZXing/wasm fallback) or accept keyboard-wedge + manual entry as the supported paths. History: `docs/history/scanner-bug.md`.
+Prioritised. **P0** = money-correctness / must-fix before real card payments · **P1** = makes the product spec-complete & operable · **P2** = production hardening & quality. (Derived from the review on 2026-07-26.)
+
+### P0 — money correctness
+
+- ✅ **Stripe lifecycle reconciliation** — webhook now handles `charge.refunded` and `charge.dispute.created` in addition to `payment_intent.succeeded`: it reverses the cash balance idempotently and records a `TOPUP_REVERSAL`, **clamping at a zero balance and flagging any shortfall** the event absorbs (spent-then-refunded case). Logic extracted to `webhooks.service.ts` and unit-tested. _`payment_intent.payment_failed` is a no-op — nothing is credited before success._ Follow-up: a dedicated write-off record + admin surfacing for flagged shortfalls (currently a server log).
+- 🔜 **PII lifecycle** — purge encrypted refund bank details after `REFUND_PAID` (retention window); tooling to rotate `PII_ENCRYPTION_KEY` (`v1:` → `v2:` prefix + re-encrypt).
+
+### P1 — spec-complete & operable
+
+- 🔜 **Customer notifications** — no mailer exists. Add an email provider; send a "refund window open" email when an event goes `ENDED` (to bands with an email + cash balance); optionally a top-up receipt. Add a standalone email-registration path for attendees who never top up. (`Wristband.email` already captured at top-up.)
+- 🔜 **Real SEPA payouts** — the current export is a convenience `Name/IBAN/BIC/Amount` **CSV**, not a bank-ingestible **pain.001 XML** batch. Generate pain.001 XML (or integrate a payout provider); keep the CSV as a human-readable view.
+
+### P2 — production hardening & quality
+
+- 🔜 **Observability** — error tracking (e.g. Sentry) + minimal request/latency metrics; validate the spec's "<1s debit/credit" target under load (reinstate a load test — k6/artillery; the old `load-test.yml` never existed).
+- 🔜 **CD** — CI builds images but doesn't publish/deploy; add registry push on tag, a deploy target, and a DB backup/restore runbook.
+- 🔜 **E2E tests** — Playwright happy-path across the money loop: top-up → vendor spend → event ends → refund request → admin payout.
+- 🔜 **Client unit coverage** — grow beyond the starter suite (`EventDetail`, `VendorsView`, `CustomerPortal`); optionally a coverage upload (Codecov) in CI.
+
+### 🧭 Decisions (resolve before building)
+
+- **Operator scoping** — any authenticated operator can currently credit any wristband (`requireActiveVendor` only gates the VENDOR role). Intended, or should operators be event-scoped?
+- **Auth** — no password reset / refresh token; a JWT just expires and staff re-login. Acceptable for an event tool?
+- **Mobile QR camera** — decode is unreliable on mobile browsers; accept keyboard-wedge + manual entry as the supported paths, or invest in native `BarcodeDetector` + a wasm fallback. History: `docs/history/scanner-bug.md`.
