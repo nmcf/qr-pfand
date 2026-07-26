@@ -59,10 +59,11 @@ Legend: ✅ done · 🔜 next · 🧭 optional/later
 
 ## 🔜 Next — repository hygiene & documentation (this cleanup effort)
 
-Tracked in detail in `review.md` (being retired into this file). Phase 1 (this doc + `spec.md`; retiring transcripts to `docs/history/`) is **in progress**.
+Full plan was in `review.md`, now frozen at `docs/history/code-review-remediation-2026-07.md`.
 
-- 🔜 **Phase 2 — `ai-context/`:** write `as-state.md` (current architecture), `agents.md` (operating manual + money-safety invariants + "read these first"), and seed `ai-log.md` (dated entries for PRs #1/#2). Optionally mirror `agents.md` as a root `AGENTS.md`/`CLAUDE.md`.
-- 🔜 **Phase 3 — README truth-up:** replace the stale "39 open issues" section with a Project-status pointer to this file; refresh the Technical Pillars (cash-only + email-verified refunds, PII at rest, compose deploy); link `ai-context/` for contributors.
+- ✅ **Phase 1 — consolidate planning:** `spec.md` + `tasks.md` written; transcripts + stale docs moved to `docs/history/`; README de-staled (dropped the 39-issue list, status → this file, links repointed, tree updated).
+- ✅ **Phase 2 — `ai-context/`:** `as-state.md`, `agents.md`, `ai-log.md` written.
+- 🔜 **Phase 3 — README pillars:** small remainder — refresh "Technical Core Pillars" (cash-only + email-verified refunds, PII at rest, compose deploy) and add a "for contributors/agents → `ai-context/`" pointer. (The stale issue-list removal was already done in Phase 1.)
 - 🔜 **Phase 4 — server scripts:** consolidate `seed-*.ts` into `server/prisma/seed.ts` (`prisma db seed`) + a `db:seed` script; delete/relocate the dead `server/test-purchase.ts`; decide on `opencode.json`.
 - 🧭 **Phase 5 — layout (optional):** move `client/`+`server/` under `apps/` per monorepo convention (touches workspace file, Dockerfiles, compose, CI).
 
