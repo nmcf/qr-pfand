@@ -6,6 +6,12 @@ Format: `## YYYY-MM-DD — title (PR #)` then a few bullets.
 
 ---
 
+## 2026-07-26 — Stripe refund/dispute reconciliation + dev backlog
+
+- Expanded `planning/tasks.md` into a prioritised "Next development" backlog (P0 money-correctness → P2 hardening) from the 2026-07-26 review.
+- **P0 fix:** the Stripe webhook only handled `payment_intent.succeeded`, so a refunded/charged-back top-up left phantom cash. Now handles `charge.refunded` + `charge.dispute.created` → reverses the cash balance idempotently as a `TOPUP_REVERSAL`, **clamping at a zero balance and flagging any shortfall** (spent-then-refunded case; the event absorbs it — matches "organiser absorbs fees"). Webhook logic moved into `webhooks.service.ts` and unit-tested (5 new tests; also closes the previously-untested-webhook gap). New enum value via migration `20260726150000`.
+- Decision recorded: reversal policy = clamp-at-zero + flag (vs. allowing negative balances).
+
 ## 2026-07-26 — Docs consolidation (Phases 1–2)
 
 - Collapsed ~430 KB of pre-refactor build transcripts and stale point-in-time docs into two curated files — `planning/spec.md` (what the system is) and `planning/tasks.md` (done vs next) — and froze the originals in `docs/history/` via `git mv`.

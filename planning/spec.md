@@ -55,7 +55,7 @@ Two per-event feature flags gate functionality independently of status:
 - **Event** — `status`, `pfandValuePerItem`, `minTopupAmount`, `featuresPaymentsEnabled`, `featuresTopUpEnabled`, timestamps.
 - **VendorEvent** — many-to-many vendor↔event association.
 - **Wristband** — `uuid` (PK), `eventId`, `pfandBalance`, `cashBalance`, `status` (`ACTIVE`/`REFUND_REQUESTED`/`REFUND_PAID`), `email` (ownership), encrypted `refundName`/`refundIban`/`refundBic`, timestamps.
-- **Transaction** — `type` (`PFAND_CREDIT`/`PFAND_DEBIT`/`CASH_DEBIT`/`TOPUP`/`REFUND_PAYOUT`), `amount` (`Prisma.Decimal`), `operatorId` (FK → User), `deviceId`, unique `paymentReference`, `eventId`, `createdAt`.
+- **Transaction** — `type` (`PFAND_CREDIT`/`PFAND_DEBIT`/`CASH_DEBIT`/`TOPUP`/`TOPUP_REVERSAL`/`REFUND_PAYOUT`), `amount` (`Prisma.Decimal`), `operatorId` (FK → User), `deviceId`, unique `paymentReference`, `eventId`, `createdAt`.
 
 All monetary values use `Decimal` (no floats).
 
@@ -65,7 +65,7 @@ All monetary values use `Decimal` (no floats).
 - **Events (Admin):** `POST /events`, `GET /events`, `GET /events/:id`, `POST /events/:id/codes/generate`, `GET /events/:id/codes/export` (CSV), `GET /events/:id/stats`, `GET /events/:id/transactions`, `GET /events/:id/wristbands`, `GET /events/:id/refunds`, `GET /events/:id/refunds/export` (SEPA CSV), `PATCH /events/:id` (feature flags), `PATCH /events/:id/status`.
 - **Wristbands (`/codes`):** `GET /:uuid` (public), `POST /:uuid/credit` (Operator/Vendor/Admin), `POST /:uuid/debit` (Vendor/Admin), `POST /:uuid/topup/intent` (rate-limited), `POST /:uuid/refund-request` (rate-limited, email-verified), `POST /:uuid/mark-refunded` (Admin).
 - **Payments:** `POST /payments/mock/confirm` (non-production only).
-- **Webhooks:** `POST /webhooks/stripe` (signature-verified, idempotent).
+- **Webhooks:** `POST /webhooks/stripe` (signature-verified, idempotent) — credits on `payment_intent.succeeded`; reconciles the cash balance down on `charge.refunded` / `charge.dispute.created` (records a `TOPUP_REVERSAL`, clamped at a zero balance).
 - **Vendors (Admin):** `GET /vendors`, `GET /vendors/:id`, `PATCH /vendors/:id`, `GET /vendors/:id/transactions`.
 - **Health:** `GET /health`.
 
