@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { isUuid } from '../lib/uuid';
 
 const SCANNER_FLUSH_TIMEOUT = 1000;
-
-const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function useScannerListener(onScan: (uuid: string) => void) {
   const bufferRef = useRef('');
@@ -24,7 +23,7 @@ export function useScannerListener(onScan: (uuid: string) => void) {
         if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
 
         const cleaned = full.replace(/[^0-9a-f-]/gi, '');
-        if (uuidRegex.test(cleaned)) {
+        if (isUuid(cleaned)) {
           onScanRef.current(cleaned.toLowerCase());
         }
         return;

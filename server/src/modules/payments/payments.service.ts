@@ -1,9 +1,12 @@
 import { prisma } from '../../lib/prisma';
-import { Decimal } from '@prisma/client/runtime/library';
+import { Prisma } from '@prisma/client';
+
+const { Decimal } = Prisma;
 
 interface SandboxIntent {
   wristbandUuid: string;
   amount: number;
+  email: string;
   createdAt: Date;
 }
 
@@ -12,9 +15,9 @@ let intentCounter = 0;
 const sandboxIntents = new Map<string, SandboxIntent>();
 
 export class PaymentService {
-  createSandboxIntent(uuid: string, amount: number): string {
+  createSandboxIntent(uuid: string, amount: number, email: string): string {
     const id = `sandbox_intent_${Date.now()}_${++intentCounter}`;
-    sandboxIntents.set(id, { wristbandUuid: uuid, amount, createdAt: new Date() });
+    sandboxIntents.set(id, { wristbandUuid: uuid, amount, email, createdAt: new Date() });
     return id;
   }
 
@@ -45,7 +48,13 @@ export class PaymentService {
 
       await tx.wristband.update({
         where: { uuid: intent.wristbandUuid },
-        data: { cashBalance: newBalance },
+        data: {
+          cashBalance: newBalance,
+          // Bind the ownership email on the first top-up only; never overwrite it,
+          // so a later top-up (which anyone with the UUID could initiate) cannot
+          // hijack the email used to authorise a refund.
+          ...(wristband.email ? {} : { email: intent.email }),
+        },
       });
 
       await tx.transaction.create({

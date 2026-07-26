@@ -1,5 +1,8 @@
 # Scanner Bug — Complete Version History & Status
 
+> **Status note (2026-07-26):** This document is a historical investigation log and is now partly stale. The **current** `client/src/components/Scanner.tsx` is the html5-qrcode "Version A" approach (auto-start `Html5Qrcode`, dynamic `import('html5-qrcode')`, singleton `AudioContext`, a loading/active/error state machine), **not** the native `getUserMedia`+jsQR variant described further down. The `jsqr` dependency has been removed. The underlying mobile-decode limitation described below is still unresolved; hardware keyboard-wedge scanners and manual UUID entry remain the reliable paths.
+
+
 ## Problem
 
 QR wristband scanner fails to decode on **all devices** — camera feed renders but no QR code is ever detected, on mobile OR laptop.

@@ -1,22 +1,24 @@
 import * as crypto from 'crypto';
 import { prisma } from '../../lib/prisma';
-import { Decimal } from '@prisma/client/runtime/library';
+import { Prisma } from '@prisma/client';
+
+const { Decimal } = Prisma;
 
 export class EventService {
   async getEventTransactions(
     eventId: string,
-    opts: { page: number; pageSize: number; type?: string; search?: string },
+    opts: { page: number; pageSize: number; type?: string; search?: string }
   ) {
     const skip = (opts.page - 1) * opts.pageSize;
 
     const where: any = { eventId };
     if (opts.type) where.type = opts.type;
     if (opts.search) {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(opts.search);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        opts.search
+      );
 
-      where.OR = [
-        { paymentReference: { contains: opts.search, mode: 'insensitive' } },
-      ];
+      where.OR = [{ paymentReference: { contains: opts.search, mode: 'insensitive' } }];
 
       if (isUuid) {
         where.OR.push({ wristbandUuid: opts.search });
@@ -47,13 +49,15 @@ export class EventService {
 
   async getEventWristbands(
     eventId: string,
-    opts: { page: number; pageSize: number; search?: string },
+    opts: { page: number; pageSize: number; search?: string }
   ) {
     const skip = (opts.page - 1) * opts.pageSize;
 
     const where: any = { eventId };
     if (opts.search) {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(opts.search);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        opts.search
+      );
 
       if (isUuid) {
         where.uuid = opts.search;
@@ -121,6 +125,9 @@ export class EventService {
   }
 
   async generateWristbands(eventId: string, count: number) {
+    const event = await prisma.event.findUnique({ where: { id: eventId } });
+    if (!event) throw new Error('EVENT_NOT_FOUND');
+
     const uuids: string[] = [];
     const records = Array.from({ length: count }).map(() => {
       const uuid = crypto.randomUUID();
@@ -134,7 +141,7 @@ export class EventService {
 
   async updateEvent(
     id: string,
-    data: { featuresPaymentsEnabled?: boolean; featuresTopUpEnabled?: boolean },
+    data: { featuresPaymentsEnabled?: boolean; featuresTopUpEnabled?: boolean }
   ) {
     return await prisma.event.update({ where: { id }, data });
   }
@@ -157,9 +164,9 @@ export class EventService {
 
     const totalCash = wristbands.reduce((sum, w) => sum.add(w.cashBalance), new Decimal(0));
     const totalPfand = wristbands.reduce((sum, w) => sum.add(w.pfandBalance), new Decimal(0));
-    const refundRequested = wristbands.filter(w => w.status === 'REFUND_REQUESTED').length;
-    const refundPaid = wristbands.filter(w => w.status === 'REFUND_PAID').length;
-    const active = wristbands.filter(w => w.status === 'ACTIVE').length;
+    const refundRequested = wristbands.filter((w) => w.status === 'REFUND_REQUESTED').length;
+    const refundPaid = wristbands.filter((w) => w.status === 'REFUND_PAID').length;
+    const active = wristbands.filter((w) => w.status === 'ACTIVE').length;
 
     return {
       totalWristbands: wristbands.length,

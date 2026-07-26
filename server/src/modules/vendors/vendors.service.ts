@@ -81,10 +81,7 @@ export class VendorService {
     };
   }
 
-  async updateVendor(
-    vendorId: string,
-    data: { status?: VendorStatus; eventIds?: string[] },
-  ) {
+  async updateVendor(vendorId: string, data: { status?: VendorStatus; eventIds?: string[] }) {
     const vendor = await prisma.user.findUnique({ where: { id: vendorId } });
     if (!vendor || vendor.role !== 'VENDOR') {
       throw new Error('VENDOR_NOT_FOUND');
@@ -147,7 +144,7 @@ export class VendorService {
 
   async getVendorTransactions(
     vendorId: string,
-    opts: { page: number; pageSize: number; search?: string },
+    opts: { page: number; pageSize: number; search?: string }
   ) {
     const vendor = await prisma.user.findUnique({
       where: { id: vendorId },
@@ -169,7 +166,9 @@ export class VendorService {
     };
 
     if (opts.search) {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(opts.search);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        opts.search
+      );
       where.OR = [{ paymentReference: { contains: opts.search, mode: 'insensitive' } }];
       if (isUuid) {
         where.OR.push({ wristbandUuid: opts.search });

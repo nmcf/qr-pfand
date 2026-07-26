@@ -26,15 +26,24 @@ export async function fetchWristband(uuid: string): Promise<WristbandData> {
   return data;
 }
 
-export async function createTopupIntent(uuid: string, amount: number): Promise<{ url: string }> {
-  const { data } = await axios.post<{ url: string }>(
-    `${API_BASE}/codes/${uuid}/topup/intent`,
-    { amount }
-  );
+export async function createTopupIntent(
+  uuid: string,
+  amount: number,
+  email: string
+): Promise<{ url: string }> {
+  const { data } = await axios.post<{ url: string }>(`${API_BASE}/codes/${uuid}/topup/intent`, {
+    amount,
+    email,
+  });
   return data;
 }
 
-export async function creditWristband(uuid: string, itemCount: number, itemType: 'CUP' | 'CAN', token: string) {
+export async function creditWristband(
+  uuid: string,
+  itemCount: number,
+  itemType: 'CUP' | 'CAN',
+  token: string
+) {
   const { data } = await axios.post(
     `${API_BASE}/codes/${uuid}/credit`,
     { itemCount, itemType, deviceId: getDeviceId() },
@@ -52,8 +61,19 @@ export async function debitWristband(uuid: string, amount: number, token: string
   return data;
 }
 
-export async function requestRefund(uuid: string, fullName: string, iban: string, bic: string) {
-  const { data } = await axios.post(`${API_BASE}/codes/${uuid}/refund-request`, { fullName, iban, bic });
+export async function requestRefund(
+  uuid: string,
+  fullName: string,
+  iban: string,
+  bic: string,
+  email: string
+) {
+  const { data } = await axios.post(`${API_BASE}/codes/${uuid}/refund-request`, {
+    fullName,
+    iban,
+    bic,
+    email,
+  });
   return data;
 }
 

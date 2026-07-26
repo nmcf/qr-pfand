@@ -1,0 +1,29 @@
+# Never copy host-installed dependencies or build output into the image — they
+# may contain wrong-architecture native binaries and stale artifacts. The image
+# installs its own dependencies from the lockfile.
+**/node_modules
+**/dist
+**/.turbo
+**/.vite
+
+# VCS / local / editor
+.git
+.github
+**/*.log
+.DS_Store
+**/.DS_Store
+
+# Local env and secrets — must not leak into images
+.env
+**/.env
+**/.env.*
+!**/.env.example
+
+# Docs / planning — not needed at build time
+planning
+docs
+
+# Test/tooling artifacts
+server/src/tests
+**/coverage
+**/tsconfig.tsbuildinfo

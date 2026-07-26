@@ -11,9 +11,11 @@ async function main() {
   const updated = await prisma.wristband.update({
     where: { uuid },
     data: {
-      pfandBalance: 4.00,
+      pfandBalance: 4.0,
     },
   });
   console.log(`\n✅ Pfand balance updated directly! New Pfand Balance: €${updated.pfandBalance}\n`);
 }
-main().catch(console.error).finally(() => prisma.$disconnect());
+main()
+  .catch(console.error)
+  .finally(() => prisma.$disconnect());

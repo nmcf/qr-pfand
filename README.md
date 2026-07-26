@@ -28,8 +28,8 @@ qr-pfand/
 ├── .github/workflows/ci.yml        # CI/CD integration testing suite
 ├── docs/
 │   ├── architecture-and-review.md  # Full architecture documentation
-│   ├── scanner-bug.md             # Mobile QR decode investigation log
 │   └── code-review-2026-06-25.md  # 39-item audit findings (server + client)
+├── planning/                       # Dev history, feature specs, review.md, scanner-bug.md
 ├── client/                         # Vite-powered React Frontend (PWA ready)
 │   ├── index.html
 │   ├── package.json
@@ -53,14 +53,12 @@ qr-pfand/
 │       └── context/AuthContext.tsx # Central JWT interceptor & credential context
 └── server/                         # Fastify-powered Backend API Node
     ├── Dockerfile                  # Multi-stage production container profile
-    ├── load-test.yml               # Artillery scenario profiles verifying sub-500ms bounds
     └── src/
-        ├── app.ts                  # Engine configuration & middleware registration
-        ├── server.ts               # Core execution instance
+        ├── app.ts                  # Engine configuration, CORS, rate-limit & error handler
+        ├── index.ts                # Core execution instance (binds the HTTP listener)
         ├── lib/prisma.ts           # Shared database ORM initialization client
         ├── plugins/
-        │   ├── auth.ts             # JWT decode decorators & request interceptors
-        │   └── rateLimit.ts        # Dynamic flood mitigation plugin protecting endpoints
+        │   └── auth.ts             # JWT decode decorators & request interceptors
         └── modules/
             ├── auth/               # Argon2 secure access and credentials verification
             ├── events/             # Batch wristband allocation & SEPA CSV export loops
@@ -162,12 +160,38 @@ pnpm --filter client dev    # Frontend accessible over http://localhost:5173
 
 ### Automated Testing Routines
 
-Execute the complete regression test array, validating role tokens, multi-wallet math deductions, and concurrent race conditions:
+Execute the server regression test array, validating role tokens, multi-wallet math deductions, refund flows, and concurrent race conditions (requires the Postgres instance from above, plus `DATABASE_URL` and `JWT_SECRET` set):
 
 ```bash
-pnpm test
-
+pnpm --filter qr-pfand-server test
 ```
+
+---
+
+## 🐳 Deployment (Docker Compose)
+
+The repository ships a complete containerized stack — Postgres, a one-shot migration runner, the API server, and an nginx-served client that proxies `/api` to the server.
+
+```bash
+# 1. Configure environment (JWT_SECRET is required; generate one with `openssl rand -hex 32`)
+cp .env.example .env
+$EDITOR .env
+
+# 2. Build and start the whole stack
+docker compose up --build
+```
+
+Once up:
+- **Client (PWA):** http://localhost:8080
+- **API:** http://localhost:3000 (health check at `/health`)
+- **Postgres:** localhost:5433
+
+Startup order is enforced automatically: the server waits for Postgres to be healthy **and** for the `migrate` service (`prisma migrate deploy`) to finish before it accepts traffic.
+
+Container details:
+- `server/Dockerfile` — multi-stage build producing a self-contained Node bundle with the Prisma client generated inside it (`node:22-alpine` + OpenSSL for Prisma's engine).
+- `client/Dockerfile` + `client/nginx.conf` — Vite build served by nginx with SPA routing and an `/api` reverse proxy.
+- `.env.example` — template for all required environment variables.
 
 ---
 
@@ -190,4 +214,4 @@ A full code audit (June 2026) identified **39 issues** across server (30) and cl
 - PfandCounter long-press race condition and literal `&amp;` rendering
 
 **Mobile QR decode limitation:**
-The `html5-qrcode` v2.3.8 scanner works on laptop browsers but does not decode on iOS/Android mobile devices. Five alternative implementations were attempted (low-level camera API, ZXing, native `getUserMedia` + jsQR) — all fail identically on mobile. See [docs/scanner-bug.md](docs/scanner-bug.md) for the full investigation log. Hardware keyboard-wedge scanners and manual UUID entry continue to work on all devices.
+The `html5-qrcode` v2.3.8 scanner works on laptop browsers but does not decode on iOS/Android mobile devices. Five alternative implementations were attempted (low-level camera API, ZXing, native `getUserMedia` + jsQR) — all fail identically on mobile. See [planning/scanner-bug.md](planning/scanner-bug.md) for the full investigation log. Hardware keyboard-wedge scanners and manual UUID entry continue to work on all devices.

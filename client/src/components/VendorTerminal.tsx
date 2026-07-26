@@ -7,8 +7,7 @@ import { useScannerListener } from '../hooks/useScannerListener';
 import { debitWristband, fetchWristband } from '../api/wristbands';
 import { handleVendorApiError } from '../api/vendorErrors';
 import type { WristbandData } from '../api/wristbands';
-
-const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from '../lib/uuid';
 
 type TerminalState = 'idle' | 'actionSelect' | 'debit' | 'credit';
 
@@ -27,7 +26,7 @@ export default function VendorTerminal() {
 
   const handleScan = useCallback(async (uuid: string) => {
     const cleaned = uuid.trim().toLowerCase();
-    if (!uuidRegex.test(cleaned)) return;
+    if (!isUuid(cleaned)) return;
     setWristbandUuid(cleaned);
     setError(null);
     setSuccess(null);
@@ -39,7 +38,7 @@ export default function VendorTerminal() {
     } catch {
       const msg = 'Wristband not found. Check the UUID and try again.';
       setError(msg);
-      setTimeout(() => setError(prev => prev === msg ? null : prev), 3000);
+      setTimeout(() => setError((prev) => (prev === msg ? null : prev)), 3000);
     }
   }, []);
 
@@ -51,7 +50,7 @@ export default function VendorTerminal() {
 
   const handleManualSubmit = () => {
     const trimmed = manualInput.trim().toLowerCase();
-    if (trimmed && uuidRegex.test(trimmed)) {
+    if (trimmed && isUuid(trimmed)) {
       handleScan(trimmed);
       setManualInput('');
     }
@@ -157,7 +156,14 @@ export default function VendorTerminal() {
           <Scanner onScan={handleScan} />
 
           <div className="staff-card" style={{ marginTop: '0.75rem', padding: '0.75rem' }}>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.375rem' }}>
+            <label
+              style={{
+                display: 'block',
+                color: 'var(--text-secondary)',
+                fontSize: '0.875rem',
+                marginBottom: '0.375rem',
+              }}
+            >
               Manual UUID Entry
             </label>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -166,11 +172,15 @@ export default function VendorTerminal() {
                 type="text"
                 placeholder="Paste wristband UUID"
                 value={manualInput}
-                onChange={e => setManualInput(e.target.value)}
+                onChange={(e) => setManualInput(e.target.value)}
                 onKeyDown={handleManualKeyDown}
                 style={{ flex: 1 }}
               />
-              <button className="staff-btn staff-btn-primary" onClick={handleManualSubmit} disabled={!manualInput.trim()}>
+              <button
+                className="staff-btn staff-btn-primary"
+                onClick={handleManualSubmit}
+                disabled={!manualInput.trim()}
+              >
                 Apply
               </button>
             </div>
@@ -184,7 +194,9 @@ export default function VendorTerminal() {
         <div className="staff-error-overlay">
           <h2>Insufficient Funds</h2>
           <p>Collect Cash</p>
-          <button className="staff-btn staff-btn-danger" onClick={() => setError(null)}>Dismiss</button>
+          <button className="staff-btn staff-btn-danger" onClick={() => setError(null)}>
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -192,7 +204,9 @@ export default function VendorTerminal() {
         <div className="staff-error-overlay">
           <h2>Error</h2>
           <p>{error}</p>
-          <button className="staff-btn staff-btn-danger" onClick={() => setError(null)}>Dismiss</button>
+          <button className="staff-btn staff-btn-danger" onClick={() => setError(null)}>
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -210,19 +224,40 @@ export default function VendorTerminal() {
       {state === 'debit' && wristbandUuid && (
         <div className="staff-card">
           <div className="staff-scanned-uuid">{wristbandUuid}</div>
-          <div className="staff-amount-display">
-            €{amount || '0.00'}
-          </div>
+          <div className="staff-amount-display">€{amount || '0.00'}</div>
 
           <div className="staff-numpad">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((k) => (
-              <button key={k} className="staff-btn staff-btn-secondary" onClick={() => handleNumpad(k)} disabled={loading}>
+              <button
+                key={k}
+                className="staff-btn staff-btn-secondary"
+                onClick={() => handleNumpad(k)}
+                disabled={loading}
+              >
                 {k}
               </button>
             ))}
-            <button className="staff-btn staff-btn-secondary" onClick={() => handleNumpad('.')} disabled={loading}>.</button>
-            <button className="staff-btn staff-btn-secondary" onClick={() => handleNumpad('0')} disabled={loading}>0</button>
-            <button className="staff-btn staff-btn-secondary" onClick={() => handleNumpad('CLR')} disabled={loading}>CLR</button>
+            <button
+              className="staff-btn staff-btn-secondary"
+              onClick={() => handleNumpad('.')}
+              disabled={loading}
+            >
+              .
+            </button>
+            <button
+              className="staff-btn staff-btn-secondary"
+              onClick={() => handleNumpad('0')}
+              disabled={loading}
+            >
+              0
+            </button>
+            <button
+              className="staff-btn staff-btn-secondary"
+              onClick={() => handleNumpad('CLR')}
+              disabled={loading}
+            >
+              CLR
+            </button>
           </div>
 
           <button

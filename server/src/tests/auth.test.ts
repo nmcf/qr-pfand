@@ -12,6 +12,9 @@ beforeAll(async () => {
   app = await buildApp();
   await app.ready();
 
+  // VendorEvent rows reference users via a FK, so they must be removed before
+  // the users themselves, or the deleteMany fails with a constraint violation.
+  await prisma.vendorEvent.deleteMany({ where: { vendor: { email: { contains: 'test' } } } });
   await prisma.user.deleteMany({ where: { email: { contains: 'test' } } });
 
   const hash = await AuthService.hashPassword('password123');
@@ -21,11 +24,12 @@ beforeAll(async () => {
       name: 'Test Admin',
       role: 'ADMIN',
       passwordHash: hash,
-    }
+    },
   });
 });
 
 afterAll(async () => {
+  await prisma.vendorEvent.deleteMany({ where: { vendor: { email: { contains: 'test' } } } });
   await prisma.user.deleteMany({ where: { email: { contains: 'test' } } });
   await app.close();
 });
@@ -59,8 +63,7 @@ describe('Auth Module', () => {
   });
 
   it('should reject /auth/me without a token', async () => {
-    const response = await supertest(app.server)
-      .get('/auth/me');
+    const response = await supertest(app.server).get('/auth/me');
 
     expect(response.status).toBe(401);
   });
@@ -73,10 +76,26 @@ describe('Auth Module', () => {
         email: 'operator_test@qrpfand.app',
         password: 'password123',
         name: 'Test Operator',
-        role: 'OPERATOR'
+        role: 'OPERATOR',
       });
 
     expect(response.status).toBe(200);
     expect(response.body.email).toBe('operator_test@qrpfand.app');
+  });
+
+  it('should reject creating a user with a non-existent eventId', async () => {
+    const response = await supertest(app.server)
+      .post('/auth/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        email: 'vendor_badevent_test@qrpfand.app',
+        password: 'password123',
+        name: 'Test Vendor',
+        role: 'VENDOR',
+        eventId: '00000000-0000-0000-0000-000000000000',
+      });
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBe('EVENT_NOT_FOUND');
   });
 });

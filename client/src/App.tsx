@@ -16,30 +16,39 @@ const queryClient = new QueryClient();
 export default function App() {
   return (
     <ErrorBoundary>
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Routes>
-          <Route path="/w/:uuid" element={<CustomerPortal />} />
-          <Route path="/payment/mock-checkout" element={<MockCheckout />} />
-          <Route path="/staff/login" element={<StaffLogin />} />
-          <Route path="/staff/operator" element={
-            <ProtectedRoute allowedRoles={['OPERATOR', 'ADMIN']}>
-              <OperatorTerminal />
-            </ProtectedRoute>
-          } />
-          <Route path="/staff/vendor" element={
-            <ProtectedRoute allowedRoles={['VENDOR', 'ADMIN']}>
-              <VendorTerminal />
-            </ProtectedRoute>
-          } />
-          <Route path="/staff/admin" element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <AdminPanel />
-            </ProtectedRoute>
-          } />
-        </Routes>
-      </AuthProvider>
-    </QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/w/:uuid" element={<CustomerPortal />} />
+            <Route path="/payment/mock-checkout" element={<MockCheckout />} />
+            <Route path="/staff/login" element={<StaffLogin />} />
+            <Route
+              path="/staff/operator"
+              element={
+                <ProtectedRoute allowedRoles={['OPERATOR', 'ADMIN']}>
+                  <OperatorTerminal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/staff/vendor"
+              element={
+                <ProtectedRoute allowedRoles={['VENDOR', 'ADMIN']}>
+                  <VendorTerminal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/staff/admin"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <AdminPanel />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </AuthProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   );
 }
