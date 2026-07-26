@@ -7,7 +7,8 @@ QR-Pfand is a **money-handling** event system (deposit-return + cashless wristba
 1. `../planning/spec.md` — what the system is and must do (roles, flows, invariants).
 2. `ai-state.md` — the current architecture / where things live.
 3. `../planning/tasks.md` — what's done and what's next.
-4. Append a dated entry to `ai-log.md` when you land a notable change.
+4. `../planning/testing.md` — how to run the stack and manually test every feature.
+5. Append a dated entry to `ai-log.md` when you land a notable change.
 
 ## Commands (run from repo root)
 
