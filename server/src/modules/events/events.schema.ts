@@ -31,7 +31,7 @@ export const UpdateEventSchema = z.object({
 export type UpdateEventInput = z.infer<typeof UpdateEventSchema>;
 
 export const TransactionQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
   type: z.nativeEnum(TransactionType).optional(),
   search: z.string().max(100).optional(),
@@ -40,7 +40,7 @@ export const TransactionQuerySchema = z.object({
 export type TransactionQueryInput = z.infer<typeof TransactionQuerySchema>;
 
 export const WristbandQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
   search: z.string().max(100).optional(),
 });

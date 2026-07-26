@@ -12,7 +12,7 @@ async function main() {
   const updated = await prisma.wristband.update({
     where: { uuid },
     data: {
-      cashBalance: 20.00,
+      cashBalance: 20.0,
     },
   });
 

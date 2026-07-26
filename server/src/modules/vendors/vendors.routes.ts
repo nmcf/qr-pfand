@@ -1,6 +1,10 @@
 import { FastifyInstance } from 'fastify';
 import { VendorService } from './vendors.service';
-import { VendorQuerySchema, UpdateVendorSchema, VendorTransactionQuerySchema } from './vendors.schema';
+import {
+  VendorQuerySchema,
+  UpdateVendorSchema,
+  VendorTransactionQuerySchema,
+} from './vendors.schema';
 
 export default async function (fastify: FastifyInstance) {
   const vendorService = new VendorService();

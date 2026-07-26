@@ -7,11 +7,11 @@ async function main() {
     data: {
       name: 'Solstice Beats 2026',
       status: 'DRAFT',
-      pfandValuePerItem: 2.00,  // Standard €2.00 deposit
-      minTopupAmount: 5.00,     // €5.00 threshold minimum
+      pfandValuePerItem: 2.0, // Standard €2.00 deposit
+      minTopupAmount: 5.0, // €5.00 threshold minimum
     },
   });
-  
+
   console.log('\n🚀 Event created successfully!');
   console.log('----------------------------------------');
   console.log(`Event ID (UUID): ${event.id}`);

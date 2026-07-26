@@ -40,14 +40,17 @@ enum TransactionType {
 }
 
 model User {
-  id           String        @id @default(uuid()) @db.Uuid
-  email        String        @unique
-  name         String
-  role         Role
-  passwordHash String
-  eventId      String?       @db.Uuid
-  status       VendorStatus  @default(ACTIVE)
-  events       VendorEvent[]
+  id                   String        @id @default(uuid()) @db.Uuid
+  email                String        @unique
+  name                 String
+  role                 Role
+  passwordHash         String
+  eventId              String?       @db.Uuid
+  status               VendorStatus  @default(ACTIVE)
+  events               VendorEvent[]
+  operatedTransactions Transaction[] @relation("TransactionOperator")
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 }
 
 model Event {
@@ -61,14 +64,18 @@ model Event {
   wristbands              Wristband[]
   transactions            Transaction[]
   vendors                 VendorEvent[]
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
 }
 
 model VendorEvent {
-  id       String @id @default(uuid()) @db.Uuid
-  vendorId String @db.Uuid
-  eventId  String @db.Uuid
-  vendor   User   @relation(fields: [vendorId], references: [id])
-  event    Event  @relation(fields: [eventId], references: [id])
+  id        String   @id @default(uuid()) @db.Uuid
+  vendorId  String   @db.Uuid
+  eventId   String   @db.Uuid
+  vendor    User     @relation(fields: [vendorId], references: [id])
+  event     Event    @relation(fields: [eventId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([vendorId, eventId])
 }
@@ -85,20 +92,26 @@ model Wristband {
   refundIban   String?
   refundBic    String?
   transactions Transaction[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([eventId])
 }
 
 model Transaction {
-  id                    String          @id @default(uuid()) @db.Uuid
-  wristbandUuid         String          @db.Uuid
-  wristband             Wristband       @relation(fields: [wristbandUuid], references: [uuid])
-  eventId               String          @db.Uuid
-  event                 Event           @relation(fields: [eventId], references: [id])
-  type                  TransactionType
-  amount                Decimal
-  operatorId            String?         @db.Uuid
-  deviceId              String?
-  paymentReference      String?
-  createdAt             DateTime        @default(now())
+  id               String          @id @default(uuid()) @db.Uuid
+  wristbandUuid    String          @db.Uuid
+  wristband        Wristband       @relation(fields: [wristbandUuid], references: [uuid])
+  eventId          String          @db.Uuid
+  event            Event           @relation(fields: [eventId], references: [id])
+  type             TransactionType
+  amount           Decimal
+  operatorId       String?         @db.Uuid
+  operator         User?           @relation("TransactionOperator", fields: [operatorId], references: [id], onDelete: SetNull)
+  deviceId         String?
+  paymentReference String?         @unique
+  createdAt        DateTime        @default(now())
 
   @@index([eventId])
+  @@index([wristbandUuid, createdAt])
 }

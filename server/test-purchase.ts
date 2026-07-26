@@ -3,7 +3,7 @@ const prisma = new PrismaClient();
 
 async function main() {
   const uuid = 'f8415d07-7df1-49eb-b717-c9512e788653';
-  const totalCost = 7.50; // €7.50 transaction
+  const totalCost = 7.5; // €7.50 transaction
 
   // Use a transaction isolation block just like your backend service
   const outcome = await prisma.$transaction(async (tx) => {
@@ -11,8 +11,8 @@ async function main() {
       where: { uuid },
     });
 
-    let currentPfand = Number(wristband.pfandBalance || 0);
-    let currentCash = Number(wristband.cashBalance || 0);
+    const currentPfand = Number(wristband.pfandBalance || 0);
+    const currentCash = Number(wristband.cashBalance || 0);
 
     // Multi-wallet logic priority: Drain Pfand credits first!
     const pfandContribution = Math.min(currentPfand, totalCost);
@@ -38,4 +38,6 @@ async function main() {
   console.log(`----------------------------------------\n`);
 }
 
-main().catch(console.error).finally(() => prisma.$disconnect());
+main()
+  .catch(console.error)
+  .finally(() => prisma.$disconnect());

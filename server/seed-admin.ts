@@ -5,12 +5,12 @@ const prisma = new PrismaClient();
 
 async function main() {
   const hash = await argon2.hash('securePassword123');
-  
+
   const user = await prisma.user.upsert({
     where: { email: 'admin@festival.com' },
-    update: { 
-      passwordHash: hash, 
-      role: 'ADMIN' 
+    update: {
+      passwordHash: hash,
+      role: 'ADMIN',
     },
     create: {
       email: 'admin@festival.com',
@@ -19,7 +19,7 @@ async function main() {
       role: 'ADMIN',
     },
   });
-  
+
   console.log('Successfully seeded native admin:', user.email);
 }
 
