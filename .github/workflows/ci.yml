@@ -33,25 +33,42 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 11.8.0
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
 
       - name: Generate Prisma Client
         working-directory: server
-        run: npx prisma generate
+        run: pnpm exec prisma generate
 
-      - name: Run migrations
-        working-directory: server
-        run: npx prisma migrate deploy
+      - name: Lint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
 
       - name: Build
         run: pnpm build
 
-      - name: Test
-        run: pnpm --filter qr-pfand-server test
+      - name: Client tests
+        run: pnpm --filter qr-pfand-client test
+
+      - name: Run migrations
+        working-directory: server
+        run: pnpm exec prisma migrate deploy
+
+      - name: Server tests
+        working-directory: server
+        env:
+          JWT_SECRET: ci-test-secret
+          NODE_ENV: test
+          PII_ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+        run: pnpm test

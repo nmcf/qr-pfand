@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/dev-dist
+**/coverage
+pnpm-lock.yaml
+**/*.tsbuildinfo
+server/prisma/migrations
+# Long-form planning/review docs are hand-formatted; leave them alone.
+planning
+docs
+*.md

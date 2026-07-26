@@ -1,15 +1,15 @@
 {
-    "$schema": "https://opencode.ai/config.json",
-    "agent": {
-        "build": {
-            "mode": "primary",
-            "provider": "ollama",
-            "model": "qwen2.5-coder:7b",
-            "apiBase": "http://192.168.86.43:11434",
-            "permission": {
-                "edit": "allow",
-                "bash": "allow"
-            }
-        }
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "build": {
+      "mode": "primary",
+      "provider": "ollama",
+      "model": "qwen2.5-coder:7b",
+      "apiBase": "http://192.168.86.43:11434",
+      "permission": {
+        "edit": "allow",
+        "bash": "allow"
+      }
     }
+  }
 }
