@@ -26,10 +26,10 @@ qr-pfand/
 ├── pnpm-workspace.yaml            # Monorepo directory link vectors
 ├── tsconfig.json                   # Shared compiler options configuration
 ├── .github/workflows/ci.yml        # CI/CD integration testing suite
-├── docs/
-│   ├── architecture-and-review.md  # Full architecture documentation
-│   └── code-review-2026-06-25.md  # 39-item audit findings (server + client)
-├── planning/                       # Dev history, feature specs, review.md, scanner-bug.md
+├── planning/
+│   ├── spec.md                     # what QR-Pfand is & must do
+│   └── tasks.md                    # done ✓ / next — backlog & status
+├── docs/history/                   # frozen snapshots (original audit, arch, build transcripts)
 ├── client/                         # Vite-powered React Frontend (PWA ready)
 │   ├── index.html
 │   ├── package.json
@@ -197,21 +197,7 @@ Container details:
 
 ## Known Issues & Audit Findings
 
-A full code audit (June 2026) identified **39 issues** across server (30) and client (20), including 6 critical and 10 high-severity findings. See [docs/code-review-2026-06-25.md](docs/code-review-2026-06-25.md) for the complete list.
+A full code audit (June 2026) identified **39 issues** across server and client. These — and the follow-up hardening, deploy, and refactor work — have since been **resolved**; current status and backlog live in [planning/tasks.md](planning/tasks.md). The original audit is frozen at [docs/history/code-review-2026-06.md](docs/history/code-review-2026-06.md).
 
-**Critical (production-blocking):**
-- Global JSON content-type parser override breaks all POST/PUT/PATCH API endpoints
-- Hardcoded JWT fallback secret (`'supersecretkey'`) — anyone can forge admin tokens
-- Refund-request endpoint has no authentication
-- Webhook TOCTOU race allows double-credit on duplicate deliveries
-- Webhook does not verify event is ACTIVE before crediting
-- Sandbox intent double-credit race
-
-**High:**
-- CSV injection in SEPA export (formula-trigger characters unsanitized)
-- Missing `return reply` in auth hooks after error send
-- Undefined CSS variables (`--border`, `--radius-md`) and missing `.spinner` class
-- PfandCounter long-press race condition and literal `&amp;` rendering
-
-**Mobile QR decode limitation:**
-The `html5-qrcode` v2.3.8 scanner works on laptop browsers but does not decode on iOS/Android mobile devices. Five alternative implementations were attempted (low-level camera API, ZXing, native `getUserMedia` + jsQR) — all fail identically on mobile. See [planning/scanner-bug.md](planning/scanner-bug.md) for the full investigation log. Hardware keyboard-wedge scanners and manual UUID entry continue to work on all devices.
+**Known limitation — mobile QR camera decode:**
+The `html5-qrcode` v2.3.8 scanner works on laptop browsers but does not decode reliably on iOS/Android mobile browsers (multiple libraries were tried). Hardware keyboard-wedge scanners and manual UUID entry work on all devices. Investigation log: [docs/history/scanner-bug.md](docs/history/scanner-bug.md).
