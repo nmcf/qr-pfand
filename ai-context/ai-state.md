@@ -20,7 +20,7 @@ server/                 Fastify API
     lib/                prisma.ts, stripe.ts (lazy getStripe), vendor-guard.ts (requireActiveVendor), pii.ts (AES-256-GCM)
     plugins/auth.ts     @fastify/jwt + `authenticate` / `requireRole` decorators
     modules/            auth, events, payments, webhooks, vendors, wristbands  (each: *.routes.ts, *.service.ts, *.schema.ts)
-    tests/              auth, wristbands, concurrency, refunds  (Vitest + supertest; run SERIALLY)
+    tests/              auth, wristbands, concurrency, refunds, webhooks  (Vitest + supertest; run SERIALLY)
   prisma/               schema.prisma, migrations/, (planned) seed.ts
 client/src/
   api/                  adminHooks.ts (TanStack Query for admin), events.ts, vendors.ts, wristbands.ts, vendorErrors.ts

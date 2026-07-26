@@ -6,17 +6,19 @@ Format: `## YYYY-MM-DD — title (PR #)` then a few bullets.
 
 ---
 
-## 2026-07-26 — Stripe refund/dispute reconciliation + dev backlog
+## 2026-07-26 — Stripe refund/dispute reconciliation + dev backlog (PR #4, merged)
 
 - Expanded `planning/tasks.md` into a prioritised "Next development" backlog (P0 money-correctness → P2 hardening) from the 2026-07-26 review.
 - **P0 fix:** the Stripe webhook only handled `payment_intent.succeeded`, so a refunded/charged-back top-up left phantom cash. Now handles `charge.refunded` + `charge.dispute.created` → reverses the cash balance idempotently as a `TOPUP_REVERSAL`, **clamping at a zero balance and flagging any shortfall** (spent-then-refunded case; the event absorbs it — matches "organiser absorbs fees"). Webhook logic moved into `webhooks.service.ts` and unit-tested (5 new tests; also closes the previously-untested-webhook gap). New enum value via migration `20260726150000`.
 - Decision recorded: reversal policy = clamp-at-zero + flag (vs. allowing negative balances).
+- _Follow-up left open:_ flagged shortfalls are only a server log — a write-off record + admin view is on the backlog.
 
-## 2026-07-26 — Docs consolidation (Phases 1–2)
+## 2026-07-26 — Repo hygiene & docs consolidation (PR #3, merged)
 
 - Collapsed ~430 KB of pre-refactor build transcripts and stale point-in-time docs into two curated files — `planning/spec.md` (what the system is) and `planning/tasks.md` (done vs next) — and froze the originals in `docs/history/` via `git mv`.
 - Added `ai-context/` (`ai-state.md`, `agents.md`, `ai-log.md`) so agents can onboard in a minute.
-- README truthed-up (dropped the "39 open issues" list; status now points at `planning/tasks.md`).
+- README truthed-up (dropped the "39 open issues" list; refreshed the Technical Core Pillars; added a Docs & context pointer).
+- Server scripts tidied: `seed-admin`/`seed-event` → `prisma/seed.ts` (`pnpm db:seed`); `seed-cash`/`seed-pfand` → `scripts/set-balance.ts`; dead `test-purchase.ts` removed.
 - Rationale: `planning/` had become an unnavigable mix of history and live status describing a system that no longer matched the code.
 
 ## 2026-07-26 — Compose env + shared-DB test isolation (PR #2)

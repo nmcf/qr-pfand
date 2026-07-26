@@ -57,3 +57,16 @@ export DATABASE_URL="postgresql://qrpfand:password@localhost:5433/qrpfand" \
 Work on a branch (never commit straight to `main`), keep changes lint/type/test-clean, open a PR, let CI go green, then merge. Record notable decisions in `ai-log.md`.
 
 _(If your agent tool auto-loads a root `AGENTS.md` or `CLAUDE.md`, point it here.)_
+
+## Where to pick up next (as of 2026-07-26)
+
+The June code-review remediation, the repo/docs cleanup, and the P0 Stripe refund/dispute reconciliation are all **merged to `main`** (PRs #1–#4). `main` is green. The prioritised backlog is `../planning/tasks.md`; the immediate candidates:
+
+- **P0 — PII lifecycle** _(next correctness/compliance item)_: purge encrypted refund bank details after `REFUND_PAID`; add `PII_ENCRYPTION_KEY` rotation (the `v1:` ciphertext prefix in `server/src/lib/pii.ts` is the hook for a `v2:`).
+- **P1 — customer notifications**: no mailer exists yet; send a "refund window open" email when an event goes `ENDED`. `Wristband.email` is already captured at top-up.
+- **P1 — real SEPA payouts**: the export is a convenience CSV, not bank-ingestible pain.001 XML.
+- **Small follow-up from PR #4**: flagged reconciliation shortfalls are only a `console.warn` — add a write-off record + admin surfacing.
+
+**Open decisions to resolve before building** (see `tasks.md`): operator event-scoping, auth password-reset/refresh, and whether to keep chasing mobile-camera QR decode.
+
+When you pick something up: read `../planning/spec.md` + `ai-state.md` first, and add an `ai-log.md` entry + tick `../planning/tasks.md` when you land it.
