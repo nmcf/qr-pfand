@@ -1,6 +1,6 @@
 # QR-Pfand — Tasks & Status
 
-_The single backlog: what's shipped and what's next. Behaviour is specified in `spec.md`; the current architecture is in `ai-context/as-state.md`; the detailed history of the June audit and its remediation is frozen in `docs/history/`._
+_The single backlog: what's shipped and what's next. Behaviour is specified in `spec.md`; the current architecture is in `ai-context/ai-state.md`; the detailed history of the June audit and its remediation is frozen in `docs/history/`._
 
 Legend: ✅ done · 🔜 next · 🧭 optional/later
 
@@ -62,10 +62,10 @@ Legend: ✅ done · 🔜 next · 🧭 optional/later
 Full plan was in `review.md`, now frozen at `docs/history/code-review-remediation-2026-07.md`.
 
 - ✅ **Phase 1 — consolidate planning:** `spec.md` + `tasks.md` written; transcripts + stale docs moved to `docs/history/`; README de-staled (dropped the 39-issue list, status → this file, links repointed, tree updated).
-- ✅ **Phase 2 — `ai-context/`:** `as-state.md`, `agents.md`, `ai-log.md` written.
-- 🔜 **Phase 3 — README pillars:** small remainder — refresh "Technical Core Pillars" (cash-only + email-verified refunds, PII at rest, compose deploy) and add a "for contributors/agents → `ai-context/`" pointer. (The stale issue-list removal was already done in Phase 1.)
-- 🔜 **Phase 4 — server scripts:** consolidate `seed-*.ts` into `server/prisma/seed.ts` (`prisma db seed`) + a `db:seed` script; delete/relocate the dead `server/test-purchase.ts`; decide on `opencode.json`.
-- 🧭 **Phase 5 — layout (optional):** move `client/`+`server/` under `apps/` per monorepo convention (touches workspace file, Dockerfiles, compose, CI).
+- ✅ **Phase 2 — `ai-context/`:** `ai-state.md`, `agents.md`, `ai-log.md` written.
+- ✅ **Phase 3 — README:** Technical Core Pillars refreshed (cash-only + email-verified refunds, PII at rest, one-command deploy); added a "Docs & context" section pointing at `planning/` + `ai-context/`.
+- ✅ **Phase 4 — server scripts:** `seed-admin`/`seed-event` consolidated into `server/prisma/seed.ts` (`prisma db seed` + `pnpm db:seed`); `seed-cash`/`seed-pfand` → `server/scripts/set-balance.ts`; dead `test-purchase.ts` deleted; `opencode.json` kept (agent-tool config, harmless).
+- 🧭 **Phase 5 — layout (optional):** move `client/`+`server/` under `apps/` per monorepo convention (touches workspace file, Dockerfiles, compose, CI). _Not planned unless requested._
 
 ## 🔜 Standing follow-ups (product / ops)
 

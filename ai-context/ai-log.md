@@ -1,6 +1,6 @@
 # AI change log
 
-Chronological log of notable agent-driven changes and the reasoning behind them, newest first. Keep entries short: what changed, why, and the PR. Facts about the *current* system live in `as-state.md`; this file is the *history*.
+Chronological log of notable agent-driven changes and the reasoning behind them, newest first. Keep entries short: what changed, why, and the PR. Facts about the *current* system live in `ai-state.md`; this file is the *history*.
 
 Format: `## YYYY-MM-DD — title (PR #)` then a few bullets.
 
@@ -9,7 +9,7 @@ Format: `## YYYY-MM-DD — title (PR #)` then a few bullets.
 ## 2026-07-26 — Docs consolidation (Phases 1–2)
 
 - Collapsed ~430 KB of pre-refactor build transcripts and stale point-in-time docs into two curated files — `planning/spec.md` (what the system is) and `planning/tasks.md` (done vs next) — and froze the originals in `docs/history/` via `git mv`.
-- Added `ai-context/` (`as-state.md`, `agents.md`, `ai-log.md`) so agents can onboard in a minute.
+- Added `ai-context/` (`ai-state.md`, `agents.md`, `ai-log.md`) so agents can onboard in a minute.
 - README truthed-up (dropped the "39 open issues" list; status now points at `planning/tasks.md`).
 - Rationale: `planning/` had become an unnavigable mix of history and live status describing a system that no longer matched the code.
 
@@ -32,4 +32,4 @@ The large pass that took the June audit to done. Highlights:
 
 ## (pre-2026-07) — V1 build
 
-Original build of the system (backend, ledger, portal, terminals, admin, payments, refund flow) captured in `docs/history/V1/` and `docs/history/features/`. Retained for history only; treat `spec.md` / `as-state.md` as current.
+Original build of the system (backend, ledger, portal, terminals, admin, payments, refund flow) captured in `docs/history/V1/` and `docs/history/features/`. Retained for history only; treat `spec.md` / `ai-state.md` as current.

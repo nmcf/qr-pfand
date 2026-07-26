@@ -1,6 +1,6 @@
 # QR-Pfand — Specification
 
-_What the system is and the behaviour it must have. Reconciled against the code as of 2026-07-26; where the original V1 spec and the implementation diverged, this describes the **implementation**. History lives in `docs/history/`; current backlog/status is in `tasks.md`; current architecture is in `ai-context/as-state.md`._
+_What the system is and the behaviour it must have. Reconciled against the code as of 2026-07-26; where the original V1 spec and the implementation diverged, this describes the **implementation**. History lives in `docs/history/`; current backlog/status is in `tasks.md`; current architecture is in `ai-context/ai-state.md`._
 
 ## 1. Overview
 
@@ -97,4 +97,4 @@ Required env: `DATABASE_URL`, `JWT_SECRET` (always), `PII_ENCRYPTION_KEY` + `STR
 
 ## 10. Deployment
 
-Single-command stack via Docker Compose: `db` (Postgres) → `migrate` (one-shot `prisma migrate deploy`) → `server` (Fastify API) → `client` (nginx serving the built SPA and reverse-proxying `/api` → server). See `ai-context/as-state.md` for topology and `README.md` for the quickstart.
+Single-command stack via Docker Compose: `db` (Postgres) → `migrate` (one-shot `prisma migrate deploy`) → `server` (Fastify API) → `client` (nginx serving the built SPA and reverse-proxying `/api` → server). See `ai-context/ai-state.md` for topology and `README.md` for the quickstart.
