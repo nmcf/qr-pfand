@@ -8,14 +8,23 @@ import { FastifyInstance } from 'fastify';
 let app: FastifyInstance;
 let adminToken = '';
 
+// Scoped to this suite's own accounts. A broad `contains: 'test'` match would
+// delete users other (parallel) test files created and are actively referencing
+// as a transaction operatorId, tripping the operatorId FK on their inserts.
+const AUTH_TEST_EMAILS = [
+  'admin_test@qrpfand.app',
+  'operator_test@qrpfand.app',
+  'vendor_badevent_test@qrpfand.app',
+];
+
 beforeAll(async () => {
   app = await buildApp();
   await app.ready();
 
   // VendorEvent rows reference users via a FK, so they must be removed before
   // the users themselves, or the deleteMany fails with a constraint violation.
-  await prisma.vendorEvent.deleteMany({ where: { vendor: { email: { contains: 'test' } } } });
-  await prisma.user.deleteMany({ where: { email: { contains: 'test' } } });
+  await prisma.vendorEvent.deleteMany({ where: { vendor: { email: { in: AUTH_TEST_EMAILS } } } });
+  await prisma.user.deleteMany({ where: { email: { in: AUTH_TEST_EMAILS } } });
 
   const hash = await AuthService.hashPassword('password123');
   await prisma.user.create({
@@ -29,8 +38,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.vendorEvent.deleteMany({ where: { vendor: { email: { contains: 'test' } } } });
-  await prisma.user.deleteMany({ where: { email: { contains: 'test' } } });
+  await prisma.vendorEvent.deleteMany({ where: { vendor: { email: { in: AUTH_TEST_EMAILS } } } });
+  await prisma.user.deleteMany({ where: { email: { in: AUTH_TEST_EMAILS } } });
   await app.close();
 });
 

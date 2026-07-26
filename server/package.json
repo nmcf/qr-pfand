@@ -7,9 +7,9 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test": "vitest run --no-file-parallelism",
+    "test:watch": "vitest --no-file-parallelism",
+    "test:coverage": "vitest run --coverage --no-file-parallelism",
     "db:push": "prisma db push"
   },
   "dependencies": {
