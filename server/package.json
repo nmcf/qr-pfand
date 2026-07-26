@@ -1,6 +1,9 @@
 {
   "name": "qr-pfand-server",
   "version": "1.0.0",
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsup src/index.ts",
@@ -10,6 +13,7 @@
     "test": "vitest run --no-file-parallelism",
     "test:watch": "vitest --no-file-parallelism",
     "test:coverage": "vitest run --coverage --no-file-parallelism",
+    "db:seed": "prisma db seed",
     "db:push": "prisma db push"
   },
   "dependencies": {

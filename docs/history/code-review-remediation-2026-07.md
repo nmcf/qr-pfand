@@ -6,6 +6,100 @@
 
 This review builds on [`docs/code-review-2026-06-25.md`](../docs/code-review-2026-06-25.md) (the 39-item audit). Every item below was **re-verified against current code** — I note which prior findings are now fixed, which are still open, and add new issues the earlier audit missed.
 
+> **Status (2026-07-26):** the code-review remediation captured below is **complete** — all P0/P1/P2/P3 items are resolved and merged to `main` (PRs #1 and #2). That ledger is retained for history. **The next body of work is repository hygiene & documentation cleanup**, planned in the section directly below.
+
+---
+
+## NEXT UP: repository hygiene & documentation cleanup
+
+The code is in good shape; the *repository around it* has drifted. This is the plan to make the repo legible to a new engineer.
+
+### Problems found (2026-07-26)
+
+- **README is stale.** The "Known Issues & Audit Findings" section still lists the June audit's **39 findings as if open** (they're nearly all fixed) and links the raw audit rather than this living tracker. The "Technical Core Pillars" don't mention the changes that actually shipped: refund = **cash-only + email-verified**, **PII encrypted at rest**, and the **Docker Compose** deploy path.
+- **`docs/` are point-in-time snapshots, now stale.**
+  - `docs/architecture-and-review.md` (Jun 24) predates the whole refactor — old route map/schema, no mention of the current flows.
+  - `docs/code-review-2026-06-25.md` is the original audit, fully **superseded** by this file's status tracking.
+- **`planning/` is ~430 KB of mostly-historical AI build transcripts** (`V1/` 16 files, `features/` 12 files, `ui-admin.md`/`ui-payment.md`/`ui-user.md`/`ui-vendor.md` ≈ 150 KB, `scanner-bug.md`) mixed in with the one live doc (this `review.md`). They describe a **pre-refactor** system (e.g. `stripePaymentIntentId`, "no `/events/:id/transactions` endpoint", a 692-line `AdminPanel`) — useful as history, misleading as current docs.
+- **Loose server dev scripts.** `server/seed-admin.ts`, `seed-cash.ts`, `seed-event.ts`, `seed-pfand.ts`, and `test-purchase.ts` sit at the `server/` root, unreferenced by any script/config. `test-purchase.ts` looks like dead one-off manual code.
+- **Layout is otherwise fine** — a standard pnpm workspace (`client/`, `server/`); the mess is docs/planning/scripts, not the package structure.
+
+### Proposed target structure
+
+The ~430 KB of scattered planning transcripts collapse into **two curated docs** (a spec and a task ledger), and a new **`ai-context/`** folder gives agents (and humans) a fast, always-current onboarding.
+
+```text
+qr-pfand/
+├── README.md                     # concise: what it is, quickstart, deploy, links out
+├── ai-context/                   # fast onboarding for AI agents (and new humans)
+│   ├── agents.md                 # how to work here: stack, commands, conventions,
+│   │                             #   guardrails, money-safety invariants, "read these first"
+│   ├── as-state.md               # the system AS-IS: architecture, schema, endpoints, flows
+│   └── ai-log.md                 # dated log of notable agent-driven changes & decisions
+├── planning/
+│   ├── spec.md                   # WHAT it is / should do — consolidated product + technical spec
+│   └── tasks.md                  # DONE ✓ / in-progress / next — single backlog & status
+├── docs/                         # (optional) longer-form human docs if wanted
+│   └── history/                  # frozen snapshots, clearly labelled read-only
+│       ├── code-review-2026-06.md
+│       └── architecture-2026-06.md
+├── client/                       # unchanged workspace package
+├── server/
+│   ├── prisma/
+│   │   ├── schema.prisma
+│   │   ├── migrations/
+│   │   └── seed.ts               # consolidated seed, wired to `prisma db seed`
+│   └── scripts/                  # any remaining ad-hoc dev scripts
+└── … tooling configs (eslint, prettier, husky, compose, CI)
+```
+
+### The four curated docs — purpose & source
+
+| New file | Purpose (one line) | Distilled from |
+|---|---|---|
+| `planning/spec.md` | The product + technical spec: what QR-Pfand is and the behaviour it must have (dual-wallet, refund rules, roles, lifecycle). | `V1/qr-pfand-spec.md`, `V1/dev-roadmap.md`, `features/*`, the `ui-*.md` design intent |
+| `planning/tasks.md` | The single backlog: everything done ✓ and everything next, at feature/fix granularity. | `V1/phase-*-tasks.md`, this file's resolved-audit ledger, the follow-ups below |
+| `ai-context/as-state.md` | Point-in-time description of the **implemented** system (no history) — the map an agent needs to edit safely. | `docs/architecture-and-review.md` refreshed against current code |
+| `ai-context/agents.md` | Operating manual for agents: commands (`pnpm lint/typecheck/test`, compose), conventions, money-safety invariants (e.g. Pfand is never cashed out), gotchas (shared-DB tests run serially; prod needs `PII_ENCRYPTION_KEY`). | net-new, plus the CI/tooling facts already established |
+| `ai-context/ai-log.md` | Chronological decision/change log (dated entries, PR links) so an agent can see *why* things are the way they are. | this session's PR history (#1, #2) as the first entries |
+
+**Delineation (avoid overlap):** `spec.md` = intended behaviour (stable); `tasks.md` = status/backlog (changes often); `as-state.md` = current architecture (regenerated as code changes); `ai-log.md` = append-only history; `agents.md` = how to operate (rarely changes). Each fact lives in exactly one of these.
+
+### Plan (phased; each phase = one small PR)
+
+**Phase 1 — Consolidate planning into `spec.md` + `tasks.md`** *(zero code risk)*
+1. Read the transcripts (`V1/qr-pfand-spec.md`, `V1/dev-roadmap.md`, `features/*`, `ui-*.md`) and distil the durable requirements into a single **`planning/spec.md`** — one coherent, current spec, not a paste-up. Reconcile against the code where the transcripts describe a pre-refactor state (e.g. `stripePaymentIntentId` → `paymentReference`; the refund rule is cash-only + email-verified).
+2. Distil the phase task lists + this file's resolved-audit ledger + the standing follow-ups into **`planning/tasks.md`**: a `Done ✓` section (what shipped) and a `Next` section (open work), at feature/fix granularity.
+3. Once their content is captured, remove the source transcripts (`V1/`, `features/`, `ui-*.md`, `scanner-bug.md`) — git history retains them; move `scanner-bug.md`'s still-relevant "mobile decode unresolved" note into `as-state.md`. Move `docs/code-review-2026-06-25.md` and the old `docs/architecture-and-review.md` into `docs/history/` as frozen snapshots. This `review.md` is superseded by `tasks.md` (+ `docs/history/` for the audit ledger).
+
+**Phase 2 — Create `ai-context/`** *(zero code risk)*
+4. **`ai-context/as-state.md`** — write the current architecture: route map, Prisma schema, the refund / top-up / webhook / auth flows, and the deploy topology, verified against the code (supersedes the June architecture doc).
+5. **`ai-context/agents.md`** — the operating manual: how to install/run/test (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `docker compose up --build`), required env (`JWT_SECRET`, `PII_ENCRYPTION_KEY`, `STRIPE_WEBHOOK_SECRET` in prod), conventions (Prettier/ESLint, pre-commit, migrations not `db push`), **money-safety invariants** (Pfand never cashed out; row-locked debits; idempotent webhooks), and gotchas (server tests run serially against one DB). Point it at `spec.md` / `as-state.md` / `tasks.md` as the "read these first" set. *(Consider also surfacing this as a root `AGENTS.md`/`CLAUDE.md` that just links here, since some agent tools auto-load those.)*
+6. **`ai-context/ai-log.md`** — seed with dated entries for the work already done (the code-review remediation → PR #1; compose + test-isolation fixes → PR #2), as the template for future entries.
+
+**Phase 3 — README truth-up** *(zero code risk)*
+7. Replace the stale "Known Issues (39 open)" section with a short **Project status** that links `planning/tasks.md` and states the audit is resolved; refresh the "Technical Core Pillars" (cash-only + email-verified refunds, PII encrypted at rest, `docker compose up` deploy); point a "For contributors / agents" line at `ai-context/`.
+
+**Phase 4 — Tidy server scripts** *(tiny code change)*
+8. Consolidate `seed-*.ts` into `server/prisma/seed.ts` (Prisma's `prisma db seed` convention) + a `db:seed` script; or move them under `server/scripts/`.
+9. Delete `server/test-purchase.ts` (dead), or move it to `server/scripts/` if still wanted.
+10. Decide on `opencode.json` at the root — keep if still used by tooling, else remove.
+
+**Phase 5 — Layout convention** *(optional, higher churn — only if desired)*
+11. Optionally move `client/` and `server/` under `apps/` (`apps/client`, `apps/server`) per common monorepo convention — updates to `pnpm-workspace.yaml`, both `Dockerfile`s, `docker-compose.yml`, and CI paths. Defer unless the team wants it; it touches a lot for cosmetic gain.
+
+### Standing follow-ups (carried from the audit, still open)
+
+- **PII:** a GDPR retention/deletion policy for refund bank details + `PII_ENCRYPTION_KEY` rotation tooling (the `v1:` format is the hook for a `v2:`).
+- **Coverage:** grow the client suite beyond the starter set; optionally wire a coverage upload (e.g. Codecov) into CI.
+- **`Wristband.email`** is now populated at top-up but never used for customer-facing comms (receipts, refund confirmations) — a product decision, not a defect.
+
+### Suggested sequencing
+
+Phases 1–3 are pure docs (no code risk) and land the new `spec.md` / `tasks.md` / `ai-context/` structure — do them first, ideally as one "docs consolidation" PR (or one per phase). Phase 4 (server scripts) is a tiny code change. Phase 5 (layout) is optional and independent. Nothing here changes runtime behaviour except Phase 4's seed consolidation.
+
+Net result: `planning/` shrinks from ~430 KB across 30+ transcript files to **two curated docs**, plus a **3-file `ai-context/`** any agent can read in under a minute to know what the project is, how it's built, and what's left.
+
 ---
 
 ## Executive summary

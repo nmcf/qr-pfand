@@ -26,10 +26,10 @@ qr-pfand/
 ├── pnpm-workspace.yaml            # Monorepo directory link vectors
 ├── tsconfig.json                   # Shared compiler options configuration
 ├── .github/workflows/ci.yml        # CI/CD integration testing suite
-├── docs/
-│   ├── architecture-and-review.md  # Full architecture documentation
-│   └── code-review-2026-06-25.md  # 39-item audit findings (server + client)
-├── planning/                       # Dev history, feature specs, review.md, scanner-bug.md
+├── planning/
+│   ├── spec.md                     # what QR-Pfand is & must do
+│   └── tasks.md                    # done ✓ / next — backlog & status
+├── docs/history/                   # frozen snapshots (original audit, arch, build transcripts)
 ├── client/                         # Vite-powered React Frontend (PWA ready)
 │   ├── index.html
 │   ├── package.json
@@ -77,8 +77,8 @@ qr-pfand/
 
 Each wristband QR token resolves to a ledger record split into two distinct mathematical pools managed strictly via `Prisma.Decimal` to eradicate floating-point computation errors:
 
-* **Prepaid Cash Balance (€):** Funds deposited directly by the consumer via credit cards or standard payment gateways. Fully refundable back to the consumer's bank account when the event ends.
-* **Pfand Balance (€):** Active credit value accumulated by turning in empty cups or cans. This value remains locked to the event lifecycle and cannot be cashed out—incentivizing attendees to route these funds straight back into purchases at vendor stalls.
+* **Prepaid Cash Balance (€):** Funds the consumer tops up via Stripe. Refundable to a bank account after the event through an **email-verified, admin-approved SEPA payout** (the refund request must present the email captured at top-up).
+* **Pfand Balance (€):** Credit accumulated by turning in empty cups or cans. It is spendable at vendors during the event and **forfeited when the event ends — never cashed out** — incentivising attendees to route it back into purchases.
 
 ### 2. Strict Double-Spend Isolation Layer
 
@@ -97,6 +97,14 @@ Funds are automatically drawn from the unredeemed **Pfand Balance** first before
 * **Hardware Interface Independent:** The universal `Scanner` component uses mobile webcams (`html5-qrcode`) or automatically intercepts physical, high-speed USB laser barcode scanners utilizing hardware keydown buffer tracking.
 * **Outdoor Ergonomics:** Designed using a custom styling paradigm optimized for bright sunlight—featuring bold layouts, distinct outlines, large font weight distributions, and massive interactive touch elements.
 * **Sensory Acknowledgments:** Delivers physical success confirmations to field personnel in loud environments using the native browser Haptics API and high-pitched oscillator frequency audio tracking tones.
+
+### 4. Refund Integrity & PII Protection
+
+Refund requests are authenticated by the email captured at top-up (proof of ownership), recorded first-write-wins inside a row-locked transaction, and settled only by an admin on an ended event. Bank details (name / IBAN / BIC) are **encrypted at rest** (AES-256-GCM) and decrypted only for the admin refund list and the SEPA export. Stripe webhooks are signature-verified and idempotent.
+
+### 5. One-Command Deployment
+
+The whole stack — Postgres, a one-shot migration runner, the Fastify API, and an nginx-served client that reverse-proxies `/api` — comes up with `docker compose up --build`. Startup order is enforced (DB healthy → migrations applied → server → client). See the Deployment section below.
 
 ---
 
@@ -118,6 +126,15 @@ The system progresses across three distinct lifecycle states managed directly th
 1. **DRAFT State:** The organizer instantiates a custom event and bulk-provisions hundreds of crypto-secure tracking rows (`crypto.randomUUID()`). Wristbands are printed/associated and handed out to attendees.
 2. **ACTIVE State:** All terminals become live. Attendees drop off cans to operators to gain Pfand, pay vendors instantly without requiring traditional bank terminals, and view live analytics inside their mobile portals.
 3. **ENDED State:** All top-ups, vendor charges, and item credits freeze instantly across the grid. The customer portal updates to display a bank submission interface (`Full Name`, `IBAN`, `BIC`). Organizers can track pending transfers, export SEPA-ready CSV spreadsheets, and batch-mark lines as settled.
+
+---
+
+## 📚 Docs & context (for contributors & AI agents)
+
+- **[planning/spec.md](planning/spec.md)** — what the system is and must do (roles, flows, money-safety invariants).
+- **[planning/tasks.md](planning/tasks.md)** — the live backlog: what's done ✓ and what's next.
+- **[ai-context/](ai-context/)** — fast onboarding: `ai-state.md` (current architecture), `agents.md` (how to work here + invariants), `ai-log.md` (change history).
+- **[docs/history/](docs/history/)** — frozen snapshots (original audit, old architecture doc, V1 build transcripts).
 
 ---
 
@@ -197,21 +214,7 @@ Container details:
 
 ## Known Issues & Audit Findings
 
-A full code audit (June 2026) identified **39 issues** across server (30) and client (20), including 6 critical and 10 high-severity findings. See [docs/code-review-2026-06-25.md](docs/code-review-2026-06-25.md) for the complete list.
+A full code audit (June 2026) identified **39 issues** across server and client. These — and the follow-up hardening, deploy, and refactor work — have since been **resolved**; current status and backlog live in [planning/tasks.md](planning/tasks.md). The original audit is frozen at [docs/history/code-review-2026-06.md](docs/history/code-review-2026-06.md).
 
-**Critical (production-blocking):**
-- Global JSON content-type parser override breaks all POST/PUT/PATCH API endpoints
-- Hardcoded JWT fallback secret (`'supersecretkey'`) — anyone can forge admin tokens
-- Refund-request endpoint has no authentication
-- Webhook TOCTOU race allows double-credit on duplicate deliveries
-- Webhook does not verify event is ACTIVE before crediting
-- Sandbox intent double-credit race
-
-**High:**
-- CSV injection in SEPA export (formula-trigger characters unsanitized)
-- Missing `return reply` in auth hooks after error send
-- Undefined CSS variables (`--border`, `--radius-md`) and missing `.spinner` class
-- PfandCounter long-press race condition and literal `&amp;` rendering
-
-**Mobile QR decode limitation:**
-The `html5-qrcode` v2.3.8 scanner works on laptop browsers but does not decode on iOS/Android mobile devices. Five alternative implementations were attempted (low-level camera API, ZXing, native `getUserMedia` + jsQR) — all fail identically on mobile. See [planning/scanner-bug.md](planning/scanner-bug.md) for the full investigation log. Hardware keyboard-wedge scanners and manual UUID entry continue to work on all devices.
+**Known limitation — mobile QR camera decode:**
+The `html5-qrcode` v2.3.8 scanner works on laptop browsers but does not decode reliably on iOS/Android mobile browsers (multiple libraries were tried). Hardware keyboard-wedge scanners and manual UUID entry work on all devices. Investigation log: [docs/history/scanner-bug.md](docs/history/scanner-bug.md).
